@@ -571,5 +571,5 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.2 | User correction: A7 read as "agent must not write"; the workflow is agent drafts, author rewrites in their tone, agent fixes facts as a diff | A7, symptom row, checklist row, intro line | 214f143 |
 | 2026-12-04 | level_sundial · session-debug-48h-limit · 0ecb9cc3 to 89082cf3 | Flaky suite test; essential split; rules ①/⑧; probe passing on error; elaboration invisible to judge | R2, R3, R4, P2, E2, symptom rows | before repo |
 | 2026-12-05 | level_sundial · session-debug-48h-limit · 89082cf3 | Calibration II too easy; code-readable premises found by all tiers | D1 (session-debug repeat) | before repo |
-| 2026-12-05 | level_sundial · downsampling-year-node · trials | Wording is the dial: only "for months" leads solvers to the catch (0/9 without it) | D1 (downsampling follow-up), symptom row | this commit |
-| 2026-12-05 | level_sundial · downsampling-year-node · b306f8c8 to c0a9b71e | Sound fresh replies failed on advisory optionals | A10, symptom row, checklist row, task record | this commit |
+| 2026-12-05 | level_sundial · downsampling-year-node · trials | Wording is the dial: only "for months" leads solvers to the catch (0/9 without it) | D1 (downsampling follow-up), symptom row | 069ab34 |
+| 2026-12-05 | level_sundial · downsampling-year-node · b306f8c8 to c0a9b71e | Sound fresh replies failed on advisory optionals | A10, symptom row, checklist row, task record | 069ab34 |
