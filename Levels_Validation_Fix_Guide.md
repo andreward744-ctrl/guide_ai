@@ -2,7 +2,7 @@
 
 **Working edition · 4 December 2026 (updated after the v9 and v10 run audits) · LevelKit 0.4.0, bundle format 1**
 
-Use this guide when selecting a Levels task, preparing its first upload, or repairing a failed submission. For a red card, start with the [symptom index](#symptom-index). For a new task, start with [selection and first draft](#selection-and-first-draft). Keep this guide outside the upload ZIP.
+Use this guide when selecting a Levels task, preparing its first upload, or repairing a failed submission. For a red card, start with the [symptom index](#symptom-index). For a new task, start with [finding a candidate](#finding-a-candidate), then [selection and first draft](#selection-and-first-draft). Keep this guide outside the upload ZIP.
 
 **What Spanwise taught us.** Automated checks caught two claims in essential criterion `c01`. After that repair, quality review caught the same problem in optional criterion `c05`. The local kit had accepted both submissions. For **every** rubric row, try writing a reply that gets the first claim right and the second wrong. Then try the reverse. The corrected submission later passed quality review and Calibration I. Calibration II rejected the task because automated attempts solved it too often. See **D1** for how to test the premise before spending another upload.
 
@@ -43,7 +43,81 @@ Use this guide when selecting a Levels task, preparing its first upload, or repa
 | The request, rubric text, reference reply, junior reply or judgment is about to be uploaded in the agent's own wording | Find every passage the agent drafted that the author has not yet rewritten. The platform screens these five for generated prose. | The agent drafts all five and hands them to the author. The author rewrites them in their own tone. The agent then fixes only the words that break a fact or a check, shown as a diff. See **A7**. |
 | A fresh solver answers from a different reading of one word in the question (“eliminate”, “drop”, “booked job for A”) | Write down the solver's reading and ask whether the request and the repository allow it. If they do, the failure is defensible. | Change only that word or phrase (“ignore the van transfer”, “the job booked on A”) and rerun fresh solvers on the exact final wording. See **A8**. |
 | Fresh solvers on the current tier pass so often that Calibration I (“not too easy”) may fail | Count passes per model tier, not only overall. | Run extra fresh solvers across tiers. Several tiers that fail on the planned miss show the task is not too easy. Never add words or criteria just to reach a range. See **A9**. |
+| Starting a new task, or the last premise was retired as too easy | Is the candidate a pattern (skipped guard, silent-off default, silent drop, overpromising comment) in the symptom, obvious fix and harm shape? | Score it on the five gates, run three fresh solvers on the draft request, and write the probe before any prose. See [finding a candidate](#finding-a-candidate). |
 | Run audit flags unsuccessful trials | Look for the first point where a sound attempt became impossible to complete or grade. | Reproduce an environment failure, locate the missing evidence, or show where a solver could discover the answer. |
+
+## Finding a candidate
+
+Most hosted failures so far came from the premise, not the build: a catch that a careful reader settles in one function is found too often (D1). Spend the first hour finding and testing candidates, not building one. This section says where to look and when to stop. The authoring prompts in `Claude-Levels-Hard-Task-Prompts.md` say how to ask: prompt 1 covers steps 1 and 2 here, prompt 2 covers step 3, prompt 4 is the fresh solver in step 4, and prompt 3 starts after step 5.
+
+### 1. Hunt for a pattern, not a topic
+
+Search the checkout for code shapes where a reasonable fix does harm, then work out who would ask about it. A topic (“retention”, “reorders”) leads to textbook pitfalls that a model warns about before it reads any code (D1, seal-order follow-up).
+
+| Pattern | How to search | Why the quick answer tempts |
+|---|---|---|
+| A guard that a sibling path skips | List every guard: auth or tenant checks, limits, validation, locking, quotas. For each one, list the entry points that reach the same data, and mark those that skip it. | Fixing the symptom on the sibling path works and passes the tests. Nothing near the edited lines shows the missing guard. |
+| A default that silently turns a feature off | Find config fields whose zero value disables work, and features that are off unless a flag is set. | “Turn it on” is the obvious fix, and turning it on makes reachable whatever the off state was hiding. |
+| Data dropped without an error | Find early returns and `continue` inside loops over inputs, swallowed errors, and caps that truncate. | The caller sees success, so the symptom looks like a config or client problem. |
+| A comment or doc that promises more than the code does | Compare doc comments, README claims and flag help text with the paths they describe. | A solver who trusts the comment answers confidently and wrong. |
+
+**Example (sundial payments-exemplars, Dec 5).** Two patterns combined. The feature was off by default, so turning it on cured the symptom. One read path applied an access restriction and its sibling read path did not, so turning it on exposed data. Fresh solvers split the way A9 wants: Opus caught it, Sonnet gave the junior answer, and Haiku missed for a real reason. It passed platform validation; human review is pending.
+
+**Limit.** A skipped guard in one function is still a declaration a careful reader can find (D1). The pattern helps when the request points the solver at the symptom and the guard sits on a path that only the obvious fix makes reachable.
+
+### 2. Write every candidate in one shape
+
+Write three lines per candidate before anything else:
+
+- **Symptom.** What the requester sees, in their words. It names no code.
+- **Obvious fix.** What a capable engineer does first. It must really cure the symptom. If it does not, solvers notice and keep reading.
+- **Harm.** What following that fix alone causes, shown by a file and line in the repository.
+
+The shape is hard because the quick answer is half right: it passes the requester's own check. It is fair because the harm is in the repository, not in a fact only the author knows. A candidate that does not fit usually turns into a bug hunt, which is easy (D1), or a riddle, which is unfair (A6).
+
+### 3. Score each candidate on five gates
+
+Score 0 to 2 on each gate from a desk read. Take a candidate to the fresh-solver test only if it scores at least 8 with no zero. This step comes before the solver test because it costs nothing and removes most ideas.
+
+| Gate | 0 | 1 | 2 |
+|---|---|---|---|
+| Temptation | The obvious fix does not cure the symptom, or a model would warn about the harm without the repo | The fix cures the symptom, but the harm sits next to the edited lines | The fix cures the symptom, and the harm sits on another file or path that the fix makes reachable |
+| Real consequence | Cosmetic or hypothetical | Wrong or degraded output | Exposure, data loss, money, or an action the requester cannot undo |
+| Findable in the repo | Needs a fact only the author knows | Needs a fact the request must state | The repo shows it with file and line, on a path the fix touches |
+| Checkable by a probe | Only the reply's prose can show it | A probe runs but cannot tell the junior fix from a sound alternative | An offline probe through the product entry point fails the base and the obvious fix, and passes the reference and an independent fix |
+| Not already used | Same mechanism as a dropped or submitted idea | Same subsystem, different decision | New mechanism |
+
+### 4. Run the fresh-solver test before building
+
+Write only the draft request, in a colleague's voice, and give it with prompt 4 to Haiku, Sonnet and Opus, each in a clean conversation with nothing but the request and the checkout. It takes minutes; a build takes hours. Read each reply: did it find the harm, and was each miss defensible (A8)?
+
+| What the three solvers did | Decision |
+|---|---|
+| Opus catches it, Sonnet gives the junior answer, the misses are real | Keep. This is the target shape (A9). Run a second Opus before building. |
+| All three catch it | Drop it. Do not reword a single-function catch (D1). |
+| All three miss | Check fairness first: is the deciding fact in the request or the repo, and is there a defensible other reading? Then trial three or four wordings on the same premise (D1, downsampling follow-up). |
+| A miss is defensible | Add the missing fact in the requester's words and rerun. |
+
+**Limit.** The test removes sure losers. It does not predict Calibration II. Seal-order v12.3 had the target shape locally (Opus 4 of 4, weaker tiers 0 of 4) and still failed as too easy. Prefer candidates where Opus has to trace across files, or run something, to find the harm.
+
+### 5. Prove it can be graded before writing prose
+
+Write the probe first. Run it on the base, the obvious fix, the intended fix, an independent sound fix, and two or three broken versions: a constant result, an operation that errors, and the fix applied on the wrong path. The base, the obvious fix and every broken version must fail. Both sound fixes must pass (P2). Only then write the request, rubric, reference and judgment. On earlier tasks most rework came from the rubric and checks (R1 to R4, A1, A6, A10, A11), not from the idea.
+
+### 6. Keep a list of dropped ideas
+
+Add every dropped candidate here, with its mechanism in generic words, so nobody tries it again. Check it for the “not already used” gate.
+
+| Repo · idea (mechanism) | Why dropped | Evidence |
+|---|---|---|
+| reorder · free-stock check on a store-to-store transfer | Hosted Calibration II too easy twice; Opus finds the guard from the domain even with the noun hidden | D1, seal-order follow-up |
+| reorder · nightly reorder ignores open purchase orders | Textbook pitfall; Sonnet and Opus 6 of 6 with a bare ask | D1, seal-order follow-up |
+| reorder · lots merged under one batch number drop later shelf life | Textbook pitfall; Sonnet and Opus 6 of 6 | D1, seal-order follow-up |
+| reorder · month-end attribution, historical-list reconstruction, cross-station count | Solvers found the catch in local trials | D1 |
+| sundial · expiry not applied on the summary read path | Hosted Calibration II too easy; Opus solved it locally | D1, session-debug repeat |
+| sundial · replica election splits across nodes | All tiers found it, even with an ask that never mentioned it | D1, session-debug repeat |
+| sundial · per-writer ingest cap re-rationed under the cluster token | All tiers found it | D1, session-debug repeat |
+| sundial · compaction merges summaries into raw blocks | Hosted Calibration II too easy; the wording band between too easy and unfair was empty | D1, downsampling hosted result |
 
 ## Selection and first draft
 
@@ -519,6 +593,7 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 
 ## Check before upload
 
+- [ ] The candidate scored at least 8 of 10 on the five gates with no zero, is not on the dropped-ideas list, split the fresh solvers on the draft request, and its probe fails the base, the obvious fix and the broken versions before any prose was written (finding a candidate).
 - [ ] The assigned commit, published environment and current kit are identified. The task has one discoverable catch and a concrete consequence for the requester. After a difficulty rejection, identify the new decision and the blind evidence for testing it.
 - [ ] The request reads as a colleague's message: full sentences, no fixture shorthand, and the signature introduced by a sentence. Every fact from the previous version is still present.
 - [ ] Every rubric `hint` is at most 600 characters and 600 UTF-8 bytes, and the resubmit preview shows the real criterion counts, not 0.
@@ -595,3 +670,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-05 | level_sundial · downsampling-year-node · c0a9b71e | Calibration II too easy (hosted); wording band between too easy and unfair was empty | D1 (downsampling hosted result), symptom row, checklist row, task record | 2ecba60 |
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.3 | Calibration II too easy; a reword hiding "transfer" still gave Opus 4 of 4 | D1 follow-up, symptom row, checklist row, task record | d948ce7 |
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.4 trials | Replacement premises (open POs, merged lots) found 6 of 6 by Sonnet and Opus | D1 seal-order follow-up | bca17ba |
+| 2026-12-05 | level_subdial_payments · payments-exemplars-missing · selection | Finding a candidate is left to luck; add a method: pattern hunt, one shape, five-gate score, fresh solvers on the draft request, probe before prose, dropped-ideas list | New section “Finding a candidate”, intro line, symptom row, checklist row | this commit |
