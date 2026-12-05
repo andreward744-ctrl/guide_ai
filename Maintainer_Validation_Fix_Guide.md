@@ -146,6 +146,17 @@ Purpose: save hosted submit cost and calendar time by front-loading known failur
 | Coverage hole after polish purge | Deleting every placement/comment polish row leaves no code-quality question | Keep one objective boundary row on the prompt-named module (e.g. no data access in the pure evaluator); both patches yes; ≤0.1 (Q31) |
 | SQL fixture loses a joined value | A valid query returns a key from the request side of a join. A fixture that copies raw table rows loses it. | Run the bound query on the target engine and compare the projected keys and rows. Include a broad read that filters later and returns the same final answer (C6). |
 | Page window / archive depth | Keep LIMIT \+ cursor; delete lower/upper window (`>= oldest`, depth cap) so first read returns whole archive | Inventory every window predicate; accept any alias, not a name whitelist (Q24, Q28) |
+| Exact-boundary clock | Test claims a retry or lease at the exact instant it falls due; an honest worker whose clock also counts real elapsed time is a few ms late | Give every "now due" claim a second or two of slack and keep the "not yet due" probe one second early (C7) |
+| Harness patches by module name | The test swaps the session factory (or client) only in the modules the golden uses; a solver that puts the code in another module or imports the factory under another name talks to the real store | Patch by identity: replace every module attribute that *is* the real factory, after importing the entry points (C8) |
+| Check-then-commit race | A worker re-checks ownership, then commits in a separate step; black-box tests cannot place a takeover inside that window | Rubric blocker on "check and save in one transaction or under a held lock", naming two honest shapes (Q40) |
+| Inclusive boundary untested | Tests probe one unit either side of an expiry, so `<` and `<=` both pass | Add a test at the exact instant (lease end, short lease, second claim) through the call that takes `now` directly (Q42) |
+| Migration graph as a 4th blocker | Wrong `down_revision` forks the Alembic history; reviewer wants a blocker but the cap is 3 | F2P that reads the revision graph without a database: one head, new head, previous head is an ancestor of every new revision (Q41) |
+| Formatter on an unformatted base | `ruff format --check .` fails on the base tree, so a repo-wide check grades history | Check only the Python files the change adds (`git diff --diff-filter=A` against the base plus untracked); reformat golden and alternative (Q43) |
+| Judged question a test could decide | Migration create/drop and an import boundary left to the judge; an empty `downgrade()` passes every blocker | Run the migration for real on SQLite from the previous head's tables (stamp, upgrade, downgrade, upgrade); check imports with `ast`. Detect new tables by diffing against the previous head's table list, not by a guessed name (Q44) |
+| Scope counts on a blocker | `max_files`/`max_changed_lines` near honest sizes on a blocking scope fail a broader honest fix | Blocking scope gets a loose cap (here 80 files, 8,000 lines, no kit warning); expected counts (about 2x the largest honest solution) go on the non-blocking scope (Q45) |
+| Event loop blocked by a sync job | The async poller calls the blocking job directly; every functional test still completes because the work finishes eventually | Hold a job open from inside a stage and require the running app to answer a request before the hold times out. Watch for the block happening inside app startup (`TestClient.__enter__`): judge by whether the hold timed out, not by timing the request (Q46) |
+| Shutdown checked by judge only | Lifespan never stops its pollers; the old test only timed a TestClient exit, and a never-stopped worker hung the whole run instead of failing one test | Drive `app.router.lifespan_context` inside `asyncio.run`, time the exit, then require no worker task and no worker thread left (ignore `asyncio_` executor threads). Accept task-based and thread-based workers (Q47) |
+| Clock zone hidden by the grader's zone | A default `now` falls back to local `datetime.now()`; the grader runs in UTC so every default-clock test passes | Switch `TZ` with `time.tzset()` inside the test (POSIX strings such as `QQQ+05` and `QQQ-11` need no zoneinfo) and check both directions: behind UTC (a due job is missed) and ahead (a fresh lease is taken over) (A10) |
 
 ### Guardrails (prevent blind reuse failures)
 
@@ -198,6 +209,7 @@ These are the failure modes of “generalization done wrong.” Enforce them on 
 | Calibration I/II · too easy | Add a real obligation. More tests of the same behavior do not help. C1, C2. |
 | Calibration II · too few solves | Separate an unfair assertion from a real miss. Replay the patches unchanged. C3. If every solver fails the same test, suspect the harness first: golden-shaped mocks (golden column/key names), an empty board that skips the step under test, a scope parser that misses a valid SQL shape, or an edge case the base never defined. C4. |
 | Run audit · environment defect | Failure before collection (missing binary or service) is an env bug. A broken stated contract is not. U1. |
+| Local pilot · a strong solver fails timing tests at the exact due time, or tests pass only when the code sits in the golden's module | Harness assumption, not a task miss. Add slack at time boundaries and patch shared factories by identity. C7, C8. |
 | Rejected · prompt gives the answer away | Prompt names files, helpers, constants, a new file, a key format or the algorithm to copy. Usually the grader forced it by importing new helpers. Rewrite the prompt as behavior and move every test to base entry points. P3. |
 | Rejected · blocker over location / scope taste | A blocking scope allowlist rejects a test location the prompt or its guidelines name. Drop the blocking location rule or add the folder. P4. |
 | AI check failed | Rewrite the prompt in the author's prose. Keep the contract. P1. |
@@ -234,6 +246,9 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 | Implication sweep: does any judged question imply another on the same entry point (group list pasted)? | Q37 |
 | Determinism: for every judged question, can you answer it on golden and alternative by pointing at specific lines in the named file? Does it avoid judgment words (copy, duplicate, drift, clean, simple, readable) unless it says exactly what counts and what does not? | Q38, R4 |
 | Triviality: answer every judged question on the unchanged base and on a no-op. Any yes must be a keep-behavior question on code the change has to touch, with a named mutant or the negative that answers no. A structural question that says yes on the base is trivial. | Q39 |
+| Clock code: does every default-clock test also run with `TZ` behind and ahead of UTC (`time.tzset()`), and is every "now due" claim given 1-2 s of slack? | A10, C7, Q42 |
+| Harness: are shared factories patched by identity, and does the harness commit after any call whose commit ownership the brief leaves open? | C8 |
+| Is every judged question that a test could decide (migration up/down, import boundary, shutdown, event loop) moved to F2P? | Q44, Q46, Q47 |
 | If code quality is a requested dimension, is there one low-weight question? | Q13 |
 | Does route history SQL assert the exclusive `before` cursor (not only evaluator mocks)? | Thoroughness / false-positive on cursor |
 | Predicate inventory empty for the touched query (every date/id/window line has F2P or a written skip)? | Q23, Q24 — skipping siblings |
@@ -254,7 +269,7 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 
 **R2.** Alternative never ran. A dependency symlink was in the patch. `git apply` the zip's bytes on a clean base.
 
-**R3.** 0/N with ids "missing from the report" was a collection or merge failure, not N product failures. Every configured id needs a result row.
+**R3.** 0/N with ids "missing from the report" was a collection or merge failure, not N product failures. Every configured id needs a result row. New trigger: one pytest run that mixes repo test files with node ids from a directory outside the rootdir writes an empty module in the JUnit classname (`.InlineMode`). Give base-passing hidden tests their own P2P criterion that runs the hidden directory with `-k`, so ids keep their module.
 
 **R4.** One question got both 0 and 1 on the same golden. Name the entry point and the observable outcome. Prefer a test.
 
@@ -266,7 +281,7 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 
 **Q2.** Tests rejected the bad case and never required the promised success. A blanket rejection passed. Assert the success at the same boundary.
 
-**Q3.** A passing test name remained after the assertion was deleted. P2P that runs solver-editable tests does not count. Ship a verifier-owned copy.
+**Q3.** A passing test name remained after the assertion was deleted. P2P that runs solver-editable tests does not count. Ship a verifier-owned copy. New trigger: the P2P command ran the candidate's own `backend/tests/*.py`. Copy those files from the base commit (with the fixtures they read through `__file__`) into `tests/hidden/regression/`, point P2P there, and keep F2P off them with `--ignore`.
 
 **Q4.** The grader counted a substitute (read count, a helper that dropped zeros). Grade the delivered behavior. Include a payload the substitute mishandles.
 
@@ -415,6 +430,32 @@ Rule: if the report cannot paste a short mutant list for each prompt promise, th
 
 **Q39.** Same task, Quality "rubric criteria not trivial" after Q38. The Q38 rewrite (`name-match-decided-in-one-function`) was structural and already true on the base: the only lookup path already called `isPlayerNameMatch`, so the base and a near-no-op both scored yes. Fix: replace it with a stated requirement the base fails and a weak change could miss (`stats-parsed-once-per-refresh`: each row's stats_json is decoded once per refresh and reused by every prop; the base parses per prop). Fixing determinism must not make a question trivial: run both checks on every rewrite.
 
+### Durable upload queue cases (`durable-upload-queue`)
+
+Q37–Q39 above belong to another task, so this task's Quality cases are Q40–Q47.
+
+**C7.** Pilot, durable upload queue. A strong solver failed five retry tests because its worker anchored on the caller's `now` but added real elapsed time, so the retry was due a few ms after the instant the test claimed it. The brief said "30 seconds later", not "exactly at now + 30". Fix: claims that should succeed get 1-2 s of slack; "not yet due" probes stay one second early. Proof: golden and every honest solver pass; a 60 s first wait still fails.
+
+**C8.** Same task. The harness patched `SessionLocal` only in the modules the golden used. Fix: after importing the entry points, patch every module attribute that is the real factory object. Must fail: worker never started, loop dies on an error. Must pass: six solver patches with different layouts. New trigger: the harness enqueued through a session it closed without committing, so a solver whose `enqueue` leaves the commit to the caller (as the routes do) lost every job and failed 72 tests. The brief never said who commits. Commit in the harness after any call whose commit ownership the brief leaves open.
+
+**Q40.** Same task, mutant hunt. Removing the compare-and-swap that marks the job finished in the commit transaction failed no test: the pre-write check catches every takeover a test can stage, and the remaining window sits between that check and the commit. Fix: a rubric blocker that accepts a conditional UPDATE or a held row lock and rejects check-then-separate-commit. Keep it within the 3-blocker cap.
+
+**Q41.** Same task, Quality blocker validity. A rubric row on the migration's `down_revision` was a 0.5 non-blocker; a wrong parent forks the Alembic history. Blockers were already at the cap of 3. Fix: an F2P file that loads `ScriptDirectory` from `alembic.ini` with an absolute `script_location` and asserts one head, a new head, and the previous head as an ancestor of every new revision. Drop the rubric row. Base-passing checks (one head) go to P2P.
+
+**Q42.** Same task, Quality false positive and thoroughness. The golden reclaims a job when `lease_expires_at <= now`, but tests probed only LEASE-1 and LEASE+1, so `<` passed. Fix: claims at exactly LEASE, at 2*LEASE after a second claim, and at a 45 s lease, all through `claim_next` (no elapsed-time drift, see C7). Must fail: `<`. Must pass: every honest solver that used `<=`.
+
+**Q43.** Same task, Quality rubric coverage. No criterion ran `ruff format --check`, but the base tree has 68 unformatted files. Fix: a blocking command criterion that formats-checks only new Python files; golden, alternative and negative regenerated after `ruff format`. Must fail: the unformatted golden. Timeouts rebalanced to stay at 315 s.
+
+**Q44.** Same task, Quality rubric coverage, false positive and thoroughness. `migration-creates-queue-table`, `migration-downgrade` and `queue-module-boundary` were judged although a test can decide them, and an empty downgrade passed every blocker. Fix: stamp a SQLite DB holding only the previous head's tables, run `alembic upgrade head`, `downgrade` to the previous head and `upgrade` again; assert new tables appear with their model columns, then vanish. Static `ast` import test for the boundary. Must fail: empty downgrade, empty upgrade, a `routes` import. Must pass: golden, alternative and 15 solver patches.
+
+**Q45.** Same task, Quality blocker validity, weighting and scope. `lost-claim-stops-processing` was a 0.5 non-blocker. Fix: an F2P test (the old owner never plans after losing its claim mid-read) plus a blocker row at 3, taking the slot freed by the migration blocker. Remaining judged rows weighted by importance (1 / 0.5 / 0.25). `protected_surfaces` got a loose cap; `focused_change` (non-blocking) got 25 files and 3,000 lines.
+
+**Q46.** Same task, Quality blocker validity, false positive and thoroughness. Only a weighted question caught a poller that calls `run_next` on the event loop. Fix: an F2P app test whose planning step waits on an event for up to 15 s while the test calls `/health`; it passes only if the request is served before that wait times out. The first draft timed the request and still passed the mutant, because the loop blocked inside startup before the timer began. Rubric row removed (8 rows). Must fail: `ran = run_next(worker_id)`. Must pass: golden, alternative, 15 solver patches; 6 repeat runs green.
+
+**Q47.** Same task, full-loop preflight. `worker-stops-on-shutdown` was judged although a test can decide it. Fix: a lifespan test that times shutdown and checks for leftover worker tasks or threads. The first draft only counted asyncio tasks and failed an honest thread-based worker (`start_workers`/`stop_workers`); widened to threads. A `wait_for` timeout was swallowed by the golden's own `except CancelledError`, so the check is the measured exit time, not the timeout. Rubric row replaced by `claim-query-indexed` (objective, not testable on SQLite); `lost-claim-stops-processing` reworded to one outcome. Retry-time boundary (`run_after <= now`) stays untested on purpose: an honest clock that adds elapsed time cannot hit the exact instant (C7).
+
+**A10.** `durable-upload-queue`, Adversarial. Counterexample = golden with `_now` falling back to `datetime.now()` instead of `datetime.utcnow()`. Every default-clock test ran in UTC, so local and UTC time coincided. Fix: the patch becomes `negative.patch`; F2P under TZ five hours behind (a due job is claimed and run without `now`; a job claimed at UTC now is still held) and eleven hours ahead (a fresh lease is not taken over; a due job is claimed). Must fail: the negative (3 tests). Must pass: golden, alternative, 15 solver patches. Also fixed on the way: a base-only flake where the base's thread pool wrote into the test's temp dir during cleanup (`TemporaryDirectory(ignore_cleanup_errors=True)`).
+
 ## When a new failure arrives
 
 1. Find the row above. If it matches, extend that case with the new trigger only.  
@@ -443,3 +484,4 @@ One line per guide change: date, project and task, round, the finding, the guide
 | 2026-12-05 | insights-refresh-batched-lookups · round 8 | Quality: rubric criteria not trivial (rewritten question already true on base) | Q39, symptom row, triviality checklist row | d742980 |
 | 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Guide moved to GitHub; project-copy additions synced | Repo becomes source of truth | d742980 |
 | 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Revision record added | This section | 2c75ecc |
+| 2026-12-05 | Mt_uraban_durable durable-upload-queue · rounds 1-5 | Pilot harness faults; Quality rounds 1-3 (blockers, coverage, triviality, event loop, shutdown); Adversarial: default clock used local time | C7, C8, Q40-Q47 (renumbered from the project copy's Q37-Q44), A10, R3 and Q3 triggers, 11 catalog rows, symptom row, 3 checklist rows | this commit |
