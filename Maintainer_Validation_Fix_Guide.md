@@ -436,10 +436,10 @@ One line per guide change: date, project and task, round, the finding, the guide
 | Date | Task · round | Finding (AQ stage) | Guide change | Commit |
 |---|---|---|---|---|
 | 2026-12-04 | insights-refresh-batched-lookups · round 3 | Quality: rubric criteria no duplicates (broad getLatest question implied two narrow ones) | Q37, symptom row | before repo |
-| 2026-12-04 | insights-refresh-batched-lookups · round 4 | Final review: prompt unclear or gives the answer away (prompt named helpers, key format, algorithm; blocking scope rule disagreed with prompt) | Behavior-only prompt and grader cases (see Q-cases for that round) | before repo |
+| 2026-12-04 | insights-refresh-batched-lookups · round 4 | Final review: prompt unclear or gives the answer away (prompt named helpers, key format, algorithm; blocking scope rule disagreed with prompt) | P3, symptom row | before repo |
 | 2026-12-04 | insights-refresh-batched-lookups · round 5 | Not an AQ failure: user's tone rewrite drifted six requirement words | P5, tone-rewrite drift catalog row | before repo |
 | 2026-12-05 | insights-refresh-batched-lookups · round 6 | Reference: golden F2P 0.95, P2P 0.98 from per-test timeouts (fixture started Python per statement) | R6, step E4 slow-grader run, symptom row, checklist row | d742980 |
 | 2026-12-05 | insights-refresh-batched-lookups · round 7 | Reference: matching-rules-single-copy flipped across judge runs | Q38, symptom row, determinism checklist row | d742980 |
 | 2026-12-05 | insights-refresh-batched-lookups · round 8 | Quality: rubric criteria not trivial (rewritten question already true on base) | Q39, symptom row, triviality checklist row | d742980 |
 | 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Guide moved to GitHub; project-copy additions synced | Repo becomes source of truth | d742980 |
-| 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Revision record added | This section | this commit |
+| 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Revision record added | This section | 2c75ecc |
