@@ -429,3 +429,17 @@ Rule: if the report cannot paste a short mutant list for each prompt promise, th
 2. Same hole → the last check was too weak; tighten the assertion (SQL text/params), do not only add an equivalent test.  
 3. New mechanism → add ≤4-line case; fix with F2P/P2P first; run **D predicate inventory** on the touched statement (every filter line → F2P/mutant or written skip)—do not treat “siblings later” as done.  
 4. Re-run the full **Validation loop** once (A–E), then pack **one** zip. Do not upload a partial patch that only addresses the new stage.
+## Revision record
+
+One line per guide change: date, project and task, round, the finding, the guide sections it changed, and the guide commit. Add the line in the same commit as the guide change. SHA lists and test counts stay in the task's own history note.
+
+| Date | Task · round | Finding (AQ stage) | Guide change | Commit |
+|---|---|---|---|---|
+| 2026-12-04 | insights-refresh-batched-lookups · round 3 | Quality: rubric criteria no duplicates (broad getLatest question implied two narrow ones) | Q37, symptom row | before repo |
+| 2026-12-04 | insights-refresh-batched-lookups · round 4 | Final review: prompt unclear or gives the answer away (prompt named helpers, key format, algorithm; blocking scope rule disagreed with prompt) | Behavior-only prompt and grader cases (see Q-cases for that round) | before repo |
+| 2026-12-04 | insights-refresh-batched-lookups · round 5 | Not an AQ failure: user's tone rewrite drifted six requirement words | P5, tone-rewrite drift catalog row | before repo |
+| 2026-12-05 | insights-refresh-batched-lookups · round 6 | Reference: golden F2P 0.95, P2P 0.98 from per-test timeouts (fixture started Python per statement) | R6, step E4 slow-grader run, symptom row, checklist row | d742980 |
+| 2026-12-05 | insights-refresh-batched-lookups · round 7 | Reference: matching-rules-single-copy flipped across judge runs | Q38, symptom row, determinism checklist row | d742980 |
+| 2026-12-05 | insights-refresh-batched-lookups · round 8 | Quality: rubric criteria not trivial (rewritten question already true on base) | Q39, symptom row, triviality checklist row | d742980 |
+| 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Guide moved to GitHub; project-copy additions synced | Repo becomes source of truth | d742980 |
+| 2026-12-05 | Mt_insights-refresh-batched-lookups · round 8 | Revision record added | This section | this commit |
