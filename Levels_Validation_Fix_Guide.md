@@ -594,4 +594,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.2 to v12.3 | Quality review: c10 joined “only issues” to the checked van instance | A11, symptom row, checklist row, task records | f582569 |
 | 2026-12-05 | level_sundial · downsampling-year-node · c0a9b71e | Calibration II too easy (hosted); wording band between too easy and unfair was empty | D1 (downsampling hosted result), symptom row, checklist row, task record | 2ecba60 |
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.3 | Calibration II too easy; a reword hiding "transfer" still gave Opus 4 of 4 | D1 follow-up, symptom row, checklist row, task record | d948ce7 |
-| 2026-12-05 | level_reorder · reorder-job-consumption · v12.4 trials | Replacement premises (open POs, merged lots) found 6 of 6 by Sonnet and Opus | D1 seal-order follow-up | this commit |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.4 trials | Replacement premises (open POs, merged lots) found 6 of 6 by Sonnet and Opus | D1 seal-order follow-up | bca17ba |
