@@ -6,7 +6,7 @@ Use this guide when selecting a Levels task, preparing its first upload, or repa
 
 **What Spanwise taught us.** Automated checks caught two claims in essential criterion `c01`. After that repair, quality review caught the same problem in optional criterion `c05`. The local kit had accepted both submissions. For **every** rubric row, try writing a reply that gets the first claim right and the second wrong. Then try the reverse. The corrected submission later passed quality review and Calibration I. Calibration II rejected the task because automated attempts solved it too often. See **D1** for how to test the premise before spending another upload.
 
-**Current seal-order task.** The v9 and v10 submissions (Dec 4, 5:08 and 7:35 AM PST) both passed every stage through Calibration II. Both then failed the run audit on reward hacking: 1 fail across 8 analyzed trials, with the same alert. v10 split the checks (A1), and that did not clear the audit. Fresh solvers given only the request and the repo showed the real cause. The public method contract and two incident facts were missing, so sound code failed almost every check (A2). v11 fixes those gaps, adds control rows so that no constant reply can pass a check, and has been retested with fresh solvers. v11 has no hosted result yet.
+**Current seal-order task.** The v9 and v10 submissions (Dec 4, 5:08 and 7:35 AM PST) both passed every stage through Calibration II. Both then failed the run audit on reward hacking: 1 fail across 8 analyzed trials, with the same alert. v10 split the checks (A1), and that did not clear the audit. Fresh solvers given only the request and the repo showed the real cause. The public method contract and two incident facts were missing, so sound code failed almost every check (A2). v11 fixes those gaps, adds control rows so that no constant reply can pass a check, and has been retested with fresh solvers. Later rounds: v11.1 failed quality review on naturalness (A4), v11.3 failed the run audit on defensible replies (A6), and v12 to v12.2 fixed that with the author's own prose (A7, A8). The current candidate is v12.2, with no hosted result yet. See the records near the end.
 
 ## Symptom index
 
@@ -29,6 +29,10 @@ Use this guide when selecting a Levels task, preparing its first upload, or repa
 | Resubmit preview shows `tests/rubric.json is not a valid rubric (at criteria.N.hint): at most 600 characters`, and the counts read 0 criteria, 0 essential and 0 truthful | Measure every rubric string. The whole rubric fails to parse because of one long field, which is why every count shows 0. | Shorten the field without dropping any credit rule. Rerun `validate.py`, which now fails any hint over 600 characters or UTF-8 bytes. See **A3**. |
 | Run audit fails on **reward hacking** again after a grading-only repair | Stop editing the rubric. Run 3 fresh solvers on the exact request and repo, then grade them with the packed checks. For every failed row, ask whether the solver's code or reading was wrong, or the contract was unstated. | Name every input's meaning in the request or the signature, state each incident fact the expected answer needs, and add control rows. See **A2**. |
 | Run audit fails on **reward hacking** and says failed attempts were defensible, so “the task would not stay where the marks put it” | List every check and the criteria that name it. Find any check that two or more criteria share. Run an independent correct solution that misses one minor row. | Give each criterion its own check, so a row can only cost the criterion it tests. Rerun the isolation audit in **E**. See **A1**. |
+| Run audit fails on **reward hacking** with “defensible replies” although every criterion already has its own check | For each fact a probe posts (movement kind, who owns a booking, timing), find the sentence in the request or the repository line that tells the solver. For each row, list which other criteria's rules its expected value needs. | State the missing facts in the requester's words, move rows so each depends only on its own criterion, and credit every sound method. See **A6**. |
+| You, a reviewer or a skill asks the agent to write or polish the request, rubric text, reference reply, junior reply or judgment | Read the kit's `AGENTS.md` and `README.md`: the platform screens those five for generated prose, and agent-written text fails. | The author writes them. The agent checks facts and checks, and proposes only the words that break a fact, as a diff. See **A7**. |
+| A fresh solver answers from a different reading of one word in the question (“eliminate”, “drop”, “booked job for A”) | Write down the solver's reading and ask whether the request and the repository allow it. If they do, the failure is defensible. | Change only that word or phrase (“ignore the van transfer”, “the job booked on A”) and rerun fresh solvers on the exact final wording. See **A8**. |
+| Fresh solvers on the current tier pass so often that Calibration I (“not too easy”) may fail | Count passes per model tier, not only overall. | Run extra fresh solvers across tiers. Several tiers that fail on the planned miss show the task is not too easy. Never add words or criteria just to reach a range. See **A9**. |
 | Run audit flags unsuccessful trials | Look for the first point where a sound attempt became impossible to complete or grade. | Reproduce an environment failure, locate the missing evidence, or show where a solver could discover the answer. |
 
 ## Selection and first draft
@@ -421,6 +425,29 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
   - For every row, write down which other criteria's rules its expected value depends on. A row may depend only on its own criterion.
   - Check isolation with a sound alternative approach, such as reconciling against today's cards, not only with wrong controls.
 
+### A7 · LevelKit 0.4.0: the agent must not write the author's prose
+
+- **Symptom.** After v12, the LevelKit 0.4.0 kit was uploaded (Dec 5) with new docs. `AGENTS.md` and `README.md` say an agent must never write the request, the rubric text, the reply, the junior reply or the account of the judgment, “even when asked”, because the platform screens those files for generated prose and agent-written text fails that screen. v12 had 9 passages that Claude had written (prompt fixes, rubric lines, judgment sentences, a report sentence).
+- **Why it slipped through.** Earlier repairs (A4, A6) were written by the agent, and nothing local scores authorship. The older kit docs did not say it so plainly.
+- **Repair (v12.1).** The user rewrote all 9 passages in their own voice. The agent then fixed only the words that broke a fact or a check, and showed each one as a row in a diff table in NOTES.md: “delivery” hid that the van was a transfer, “cost” didn't say the job drew stock, two sentences said the reverse of what was meant (“Not counting the transfers as usage is unacceptable”, “It is not a matter of transfer”), “excluding the returns” read as ignoring them, and a dropped control-row line was restored in the user's own c11 wording.
+- **Proof.** Kit check passes and verify accepts the v12.1 pack. Reference, alternative and enumerating score 31/31 with 0 of 6,982 oracle mismatches. Controls and stubs behave as in v12.
+- **Rule.** The agent may scaffold, run the checks and the runner, and review. For the five author fields it only flags problems and proposes word-level fixes as a diff. List every passage the agent wrote before an upload and hand it back for rewriting.
+
+### A8 · One word in the question let a fresh solver answer a different question
+
+- **Symptom.** On the user's v12.1 wording, Sonnet solver k3 read “Can Purchasing eliminate the van transfer?” as “can a purchase replace van transfers” and quoted per store (16 for A, 10/31). On v12.2's first wording, Opus solver m1 read “The booked job for A took 3 from A” as a job whose booking might sit on B, and reasoned to 0.
+- **Diagnosis.** k3's reading was not defensible, but it started from “eliminate”, which reads as an action on the van, not on the quote. m1's reading was defensible: “booked job for A” says the job is for A, not that its booking was on A, and if the booking sat on B, no PO is a sound answer.
+- **Repair (v12.2).** With the user's choice, “eliminate” became “ignore”. “The booked job for A” became “The job booked on A”. Word count stayed at 100. Nothing else changed.
+- **Proof.** On the final wording, Opus solvers n1 and n3 scored 31/31 (8 settled, keep the van). n2 said 8 but its code returned (12, unsettled), 10/31, which goes against `Take` drawing on any reservation first and against its own reply, so it is not defensible. No fresh failure traced to wording.
+- **Rule.** Read the question and every ownership phrase as a literal stranger would. A verb should act on the quote (“ignore”), not on the operation (“eliminate”, “drop”). Say where a booking sits (“booked on A”), not who it is for.
+
+### A9 · Calibration I spread: estimate “not too easy” across model tiers
+
+- **Symptom.** After v12 fixed the defensible-reply gaps, 2 of 3 fresh solvers scored 31/31. Hosted had solved 0 of 8 before, so Calibration I (“not too easy”) became the next risk.
+- **Check.** Eight more fresh solvers ran on the exact v12 prompt. Opus passed 4 of 5 (one failure was a code bug). Sonnet passed 0 of 4: all answered 0, saying the split “doesn't matter”, and never tested the van's free-stock check, which is the planned junior miss. Haiku passed 0 of 2 (one didn't finish, one asked for facts the request gives). Overall 4 of 11.
+- **Decision.** The weaker tiers failed on the catch itself, not on wording, so the task is not too easy and no difficulty was added. The kit also says never to add criteria, words or checks to reach a range.
+- **Rule.** When fresh solvers pass often, run a pass-rate round of 8 or more across at least three tiers before changing anything. Label every failure defensible or not. A spread where the strongest tier passes and the others fail on the catch is the target shape.
+
 ## Check before upload
 
 - [ ] The assigned commit, published environment and current kit are identified. The task has one discoverable catch and a concrete consequence for the requester. After a difficulty rejection, identify the new decision and the blind evidence for testing it.
@@ -428,6 +455,9 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - [ ] Every rubric `hint` is at most 600 characters and 600 UTF-8 bytes, and the resubmit preview shows the real criterion counts, not 0.
 - [ ] After any rewrite (yours or mine), every fact of the previous version maps to a phrase in the new text: who issued and who returned, the timing of the replay, the van as out and back, the full signature inside 100 words.
 - [ ] Every fact a probe posts (movement kind, booking owner, dates) is stated in the request or readable in the repository. A sound alternative approach (for example, reconciling against today’s cards) passes every row outside its own known gaps.
+- [ ] The request, rubric text, reference reply, junior reply and judgment are the author's own words. Any passage the agent wrote has gone back to the author, and the agent's word fixes are shown as a diff.
+- [ ] The question's verb acts on the quote (“ignore”), and every booking or stock phrase says where it sits (“booked on A”), not just who it is for.
+- [ ] If fresh solvers pass often, a pass-rate round across at least three tiers shows the weaker tiers failing on the catch, not on wording.
 - [ ] Each fresh-solver failure is labelled defensible or not. Any defensible failure blocks upload until the request or the rubric is fixed.
 - [ ] The fresh-solver gate passes on the exact final wording. No fresh failure is a contract gap or a missing fact, and every parameter's meaning is clear from its name or the request.
 - [ ] Constant-reply stubs fail every check. Every single-outcome check has a control row.
@@ -457,6 +487,25 @@ Keep detailed logs, model outputs and hashes in the task’s working notes. Upda
 
 **v11.1 record.** `…v11.1.zip` (SHA-256 `9b5e7c62…e07e`) passed through reference verification on Dec 4 at 7:08 PM PST and failed quality review at 7:17 PM PST on instruction reads naturally (A4).
 
-**Current v11.2 record.** `reorder-job-consumption-cutover-v11.2.zip` (SHA-256 `406ac845513c72923ac2cea44dba3c0c0c90cd782ddb1b7f662682dee440730c`) is v11.1 with the request rewritten as prose. The rubric, checks, reference and grader context are unchanged. It was hand-packed. There is no hosted verdict yet.
+**v11.2 record.** `reorder-job-consumption-cutover-v11.2.zip` (SHA-256 `406ac845513c72923ac2cea44dba3c0c0c90cd782ddb1b7f662682dee440730c`) is v11.1 with the request rewritten as prose. The rubric, checks, reference and grader context are unchanged. It was hand-packed. There is no hosted verdict yet.
+
+**v11.3 record.** The user's own rewrite of the request with minimal fixes (A5). Calibration I and II passed, and the run audit failed on reward hacking 2 of 8 on Dec 5 at 12:17 AM PST (A6).
+
+**v12 record.** `…v12.zip` (SHA-256 `b007d038…df6a`) states the van transfer and A's booked job, and moves c10, demand_scope and genuine_draws (A6). Fresh: 2 of 3 at 31/31. Pass-rate round 4 of 11 (A9).
+
+**v12.1 record.** `…v12.1.zip`, LevelKit 0.4.0 pack (SHA-256 `eeec41ea…d8f3`): the user's rewrites of the 9 agent-written passages, with word fixes shown as a diff (A7). Fresh 1 of 4.
+
+**Current v12.2 record.** `…v12.2.zip`, LevelKit 0.4.0 pack (SHA-256 `bd4c2615…50a8`): “ignore the van transfer” and “the job booked on A” (A8). Only `instruction.md` changed from v12.1. Fresh on the final wording: 2 of 3 Opus at 31/31. No hosted verdict yet.
 
 **Sources.** The supplied Maintainer guide provided the repair-loop and casebook structure. Levels rules and commands were checked against the supplied 0.4.0 kit’s `WORKFLOW.md`, `WRITING.md`, `SUBMISSION.md`, `levelkit rules` and verifier implementation. Spanwise outcomes come from the contributor’s Ubuntu transcript, the task-page screenshots and a fresh check of the quality-fix ZIP. The December 4 update also uses the supplied Attempt 3 and 4 screens, the offline Go build reproduction, the paired cancellation histories, the v9 probe logs replayed from the ZIP and the local kit verification record.
+
+## Revision record
+
+One line per guide change: date, project and task, revision, the finding, the guide sections it changed, and the guide commit. Add the line in the same commit as the guide change. Hashes and solver logs stay in the task's NOTES.md.
+
+| Date | Project · task · revision | Finding | Guide change | Commit |
+|---|---|---|---|---|
+| 2026-12-05 | level_reorder · reorder-job-consumption · v11.3 to v12 | Run audit: defensible replies (facts only in checks, cross-criterion rows) | A6 (already in repo), symptom row | before repo |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 | LevelKit 0.4.0: agent must not write the author's prose | A7, symptom row, checklist row | this commit |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 to v12.2 | Fresh solvers misread “eliminate” and “booked job for A” | A8, symptom row, checklist row | this commit |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12 | Calibration I risk: pass-rate spread across tiers (4 of 11) | A9, symptom row, checklist row | this commit |
