@@ -509,4 +509,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 | LevelKit 0.4.0: agent must not write the author's prose | A7, symptom row, checklist row | 06a8b84 |
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 to v12.2 | Fresh solvers misread “eliminate” and “booked job for A” | A8, symptom row, checklist row | 06a8b84 |
 | 2026-12-05 | level_reorder · reorder-job-consumption · v12 | Calibration I risk: pass-rate spread across tiers (4 of 11) | A9, symptom row, checklist row | 06a8b84 |
-| 2026-12-05 | level_reorder · reorder-job-consumption · v12.2 | User correction: A7 read as "agent must not write"; the workflow is agent drafts, author rewrites in their tone, agent fixes facts as a diff | A7, symptom row, checklist row, intro line | this commit |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.2 | User correction: A7 read as "agent must not write"; the workflow is agent drafts, author rewrites in their tone, agent fixes facts as a diff | A7, symptom row, checklist row, intro line | 214f143 |
