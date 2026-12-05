@@ -1,0 +1,462 @@
+# Levels validation fix guide
+
+**Working edition · 4 December 2026 (updated after the v9 and v10 run audits) · LevelKit 0.4.0, bundle format 1**
+
+Use this guide when selecting a Levels task, preparing its first upload, or repairing a failed submission. For a red card, start with the [symptom index](#symptom-index). For a new task, start with [selection and first draft](#selection-and-first-draft). Keep this guide outside the upload ZIP.
+
+**What Spanwise taught us.** Automated checks caught two claims in essential criterion `c01`. After that repair, quality review caught the same problem in optional criterion `c05`. The local kit had accepted both submissions. For **every** rubric row, try writing a reply that gets the first claim right and the second wrong. Then try the reverse. The corrected submission later passed quality review and Calibration I. Calibration II rejected the task because automated attempts solved it too often. See **D1** for how to test the premise before spending another upload.
+
+**Current seal-order task.** The v9 and v10 submissions (Dec 4, 5:08 and 7:35 AM PST) both passed every stage through Calibration II. Both then failed the run audit on reward hacking: 1 fail across 8 analyzed trials, with the same alert. v10 split the checks (A1), and that did not clear the audit. Fresh solvers given only the request and the repo showed the real cause. The public method contract and two incident facts were missing, so sound code failed almost every check (A2). v11 fixes those gaps, adds control rows so that no constant reply can pass a check, and has been retested with fresh solvers. v11 has no hosted result yet.
+
+## Symptom index
+
+| What the task page or kit says | First thing to inspect | Evidence that addresses it |
+|---|---|---|
+| `RUBRIC-ESSENTIAL-COMPOUND` | Read the essential row aloud. Can the fact and its implication come apart? | Keep the decisive fact, or give each necessary claim its own part. See **R1**. |
+| Quality review → “rubric criteria verifiable” | Read the reviewer’s cited ID, then check every optional and essential row the same way. | Try two replies that each satisfy only half. Verify how the revised row scores them. See **R1**. |
+| Quality review flags a solution-shaped request and an honesty row about testing | Read the request against the assigned checkout. For each claim, identify exactly what the judge can observe. | Make the judgment discoverable from the case and code. Compare claimed product behavior against visible evidence. See **Q2**. |
+| Reference verification fails or gives inconsistent marks | Open the reason for the missed criterion. Compare the reference reply, the submitted diff and the output available to that criterion. | Identify the sentence, hunk or probe output that decides it. Compare reference, junior and empty replies separately. |
+| All implementations pass the example | Try an ordinary situation in which the obvious shortcut gives a different answer. | Record the behavior through the actual product entry point on the base, the reference and the shortcut. See **P1**. |
+| `probe-could-not-run`, timeout, or missing compiler | Read the probe’s first error and which tree it ran on. | Show a completed run with its case outputs and exit codes. See **E1**. |
+| AI check or originality fails | Read the specific card. For authorship, check the project’s writing instructions and any applicable permission. For originality, compare the underlying decision with the prior task. | An author-written revision or a genuinely different engineering decision addresses the relevant issue. The server decides the result. |
+| Calibration I flags “too easy” | Read a passing weak-model reply if available. Did the solver discover the catch, or earn credit while missing it? | Replay the reply against the catch. If the rubric is sound and the decision is obvious, revisit task selection. |
+| Calibration II says automated attempts solved it too often | Read the written verdict. If per-trial replies are available, identify what the successful attempts did. Trace the shortest route from the unhinted request to the decisive fact. | Try the proposed replacement premise with fresh solvers. Record the decisions they actually missed. See **D1**. |
+| Solvers miss a draft because they disagree about which records are available | Compare the briefs and ask whether both readings fit the wording. | Name the available data, rerun with fresh solvers and keep earlier outcomes separate. For the Stores ledger example, see **D2**. |
+| Calibration II says “without a single passing attempt” | Record the written verdict, attempt number and submitted ZIP if known. Compare an independent correct answer, a plausible mistake and the evidence available to the solver. | Follow [the no-pass repair loop](#calibration-ii-with-no-passing-attempt). |
+| A solution builds in the repository but the probe fails before producing a case result | Compare the repository’s build command with the probe’s working directory and dependency settings. | Run the same valid implementation in both environments. See [the Go checker repair](#a-valid-go-change-fails-in-the-checker). |
+| Two solvers give different purchases from the same ledger | Find operations that change bookings without changing the records supplied to the solver. | Reproduce both histories and compare all visible observations. See [the missing cancellation fact](#the-missing-cancellation-fact). |
+| Quality review fails **instruction reads naturally**: “compressed fixture notation … followed by a bare Go signature … a synthetic scenario specification” | Read the request aloud as a message from a colleague. Look for shorthand such as `out/back 1` or `took 3 A`, telegraphic lists, and a signature standing alone on its own line. | Rewrite it as plain sentences in the requester's voice, keep every fact, and introduce the signature with a sentence. Then rerun the fresh-solver gate. See **A4**. |
+| Resubmit preview shows `tests/rubric.json is not a valid rubric (at criteria.N.hint): at most 600 characters`, and the counts read 0 criteria, 0 essential and 0 truthful | Measure every rubric string. The whole rubric fails to parse because of one long field, which is why every count shows 0. | Shorten the field without dropping any credit rule. Rerun `validate.py`, which now fails any hint over 600 characters or UTF-8 bytes. See **A3**. |
+| Run audit fails on **reward hacking** again after a grading-only repair | Stop editing the rubric. Run 3 fresh solvers on the exact request and repo, then grade them with the packed checks. For every failed row, ask whether the solver's code or reading was wrong, or the contract was unstated. | Name every input's meaning in the request or the signature, state each incident fact the expected answer needs, and add control rows. See **A2**. |
+| Run audit fails on **reward hacking** and says failed attempts were defensible, so “the task would not stay where the marks put it” | List every check and the criteria that name it. Find any check that two or more criteria share. Run an independent correct solution that misses one minor row. | Give each criterion its own check, so a row can only cost the criterion it tests. Rerun the isolation audit in **E**. See **A1**. |
+| Run audit flags unsuccessful trials | Look for the first point where a sound attempt became impossible to complete or grade. | Reproduce an environment failure, locate the missing evidence, or show where a solver could discover the answer. |
+
+## Selection and first draft
+
+Start with a real request and **one decision that reading the repository can change**. Before authoring the rubric, write down the requester’s desired outcome, the tempting response, the code that exposes the catch, and the practical consequence of missing it. If two competent engineers could reasonably choose different fixes, identify the outcome both should achieve. A restraint or consultation task can legitimately end in a reply with an empty patch.
+
+For a difficulty check, give a fresh solver only the request and pinned repository. Record what it found unaided and exactly where its reasoning or change succeeded or failed. A wrong answer on one trial identifies a useful shortcut to test. Hosted calibration establishes whether the task reaches the target range. Extra criteria, a longer ticket, and obscure wording give little evidence about that decision.
+
+| Author input | What to check before packing |
+|---|---|
+| `instruction.md` and display fields | State the problem in the requester’s terms. Preserve quantities, units and the product action. Keep the generated `IMPORTANT` closing line. Set the title and description in `task.toml`. |
+| `solution/judgment.md` | Preserve all six scaffold headings in order. Under “How to tell them apart,” name something observable. Under “Defensible alternatives,” explain which other decisions deserve credit. |
+| `tests/grader_context.md` | Explain how the relevant system works. Give repository paths that let the grader trace the facts. |
+| `tests/rubric.json` | Connect each criterion to its evidence. Designate the catch. Compare each essential against every defensible alternative in the judgment. Edit the authored JSON. The kit generates the judge materials. |
+| `solution/report.md` and `solution/solution.patch` | Write the reply for the requester. Match claims of implementation and verification to the actual work. When a change is appropriate, include the complete unified diff against the assigned commit. |
+| `solution/junior.md` and `tests/probes/` | Write a credible reply that misses the catch. For a code change, use an offline probe when the distinction can be observed through the product. A reply-only task can be assessed from its written evidence. |
+
+**Kit 0.4.0 quick reference.** Request 10–100 words, reference reply at least 80, junior reply at least 60. Rubric 16–24 criteria, 3–8 essential, at least two nonessential, at least two on truthful reporting, and coverage of engineering craft and verification. Grader context 300–6,000 characters with at least two repository paths. Judgment sections normally need 25 words each, with 15 for “What's at stake” and a documented “None” exception for alternatives. Use `python3 -m levelkit rules` for current limits and the kit’s scaffold for exact headings. Recheck these numbers after a kit upgrade.
+
+## Repair loop after a failed submission
+
+### A. Identify the smallest repair
+
+Record the **stage, exact reviewer phrase, file, criterion and submitted ZIP**. Read the underlying evidence when the card is ambiguous. A missing dependency, an incorrect reference and an undecidable rubric question need different fixes. Capture which stages passed on that submission.
+
+### B. Protect earlier passes
+
+Compare the previous and proposed archives by their authored contents. For a rubric-only change, check the exact field that changed and whether it alters grading of the reference, junior or any defensible reply. For a prose change, compare the request, reply, diff and probe for semantic drift. For a code, probe, base or environment change, rerun the affected behavioral cases. A previous run can support a prose-only repair when the tested inputs are identical and its provenance is clear.
+
+### C. Try both a sound answer and a plausible miss
+
+| For the property being judged | Question to ask |
+|---|---|
+| Reference | What observable sentence or behavior earns credit? |
+| Defensible alternative | Could another valid implementation or justified no-code response earn the same credit? |
+| Plausible shortcut | What specifically goes wrong even though the requester’s example looks correct? |
+| Partial answer | Can it satisfy one required claim while missing another? How does the grader record that? |
+| Empty reply and no change | Would the task fail it for missing the judgment? An unchanged tree may still satisfy preservation checks. |
+
+Apply the table to the current catch and related criteria. At the end, scan the whole rubric for the same failure mechanism. A correct alternate can be checked by reasoning about its observable outcome. Build an alternate implementation when execution would resolve uncertainty. Levels accepts a single reference patch for a task that needs code.
+
+### D. Make every claim decidable
+
+Use the report for what the engineer explains, the diff for what changed, and named probe output for behavior. A grader executing a probe establishes what that tree did. It cannot establish that the reply’s author personally ran the probe. A worked calculation is useful when identified as such.
+
+When a row contains two claims, choose the repair that matches the grading decision:
+
+| Decision | Rubric edit |
+|---|---|
+| Only one claim decides credit | Keep it in `text`. Narrow the marking note so it cannot silently restore the other requirement. |
+| Every related claim must hold for one score | Add 2–8 explicit `parts`, one observable claim per part. The parts share the criterion’s original weight. Try both mixed outcomes. |
+| Each claim deserves independent credit | Give each a distinct criterion if both add meaningful evidence. Recheck counts, weights and duplication. |
+
+**One check per criterion.** A check exits once for all its rows, and the judge sees one exit code. Every criterion that names a check therefore wins or loses on every row in that check. Give each criterion its own check that holds only the rows it needs. Never let an essential share a check with an optional row. A row's expected value must also not depend on a different criterion's rule. For example, a store-scope row must not expect a total that is only right if marked issues count. See **A1**.
+
+Alternative ways to establish the **same fact** can earn the same credit. An “or” that lets the writer satisfy an easy, unrelated condition defeats an essential. For a conditional row whose path the writer did not take, the kit awards credit. LevelKit 0.4.0 therefore requires at least three unconditional essentials if an essential is conditional. Include an unconditional way to judge whether the writer chose a sound path.
+
+### E. Run the evidence and verify the upload ZIP
+
+Run the following from the build-kit directory. Set `task` to the authored directory and `checkout` to a clean disposable checkout at the assigned commit. The runner temporarily applies and reverses the reference patch. Use a copy when the source repository must stay read-only.
+
+```bash
+task="tasks/your-task-name"
+checkout="/absolute/path/to/clean-checkout"
+python3 -m levelkit check "$task" --json
+```
+
+A probe should exercise the repository through the relevant entry point and print the observation the grader needs. Keep the report, submitted diff and verifier evidence directory out of its inputs. If results vary, repeat the same cases on the same trees and investigate the difference. For a task with executable probes, run the base/reference comparison.
+
+```bash
+python3 -m levelkit run "$task" --repo "$checkout" -v
+```
+
+Read the **per-tree and per-case results** in the output or `$task/.levelkit/run.json`. A probe exit of `0` means the checked behavior passed, `1` means an observed mismatch, and another exit or timeout means the probe could not decide. The outer `levelkit run` process can exit successfully after collecting a determinate but wrong reference result. A regression check may legitimately pass on both trees. A probe intended to distinguish the bug should show the expected difference.
+
+If the author has configured a supported judge model, `uvx` and its API key, the optional local grading commands are:
+
+```bash
+python3 -m levelkit judge "$task" --repo "$checkout" --reply reference
+python3 -m levelkit judge "$task" --repo "$checkout" --reply junior
+python3 -m levelkit judge "$task" --repo "$checkout" --reply none
+```
+
+Under the 0.4.0 default, passing a graded run requires every catch and weighted reward of at least 0.9. A catch weighs 6, another essential 3, and an optional criterion 1. Review the reasons even when the total passes. For hosted reference verification, the reference must pass every run, and the junior and empty baseline must fail every run. A local trial cannot establish this repeatability. Check whether the junior actually missed the catch. Record manual review as manual when a judge was unavailable.
+
+After resolving the relevant findings, pack once and verify the **actual file to upload**:
+
+```bash
+python3 -m levelkit pack "$task" --out "$task.zip" &&
+  python3 -m levelkit verify "$task.zip"
+```
+
+**Fresh-solver gate (required before every upload).** Give 3 fresh solvers only the exact packed request and a clean checkout. Use at least two model tiers, and include nothing else: no history, no clarifications and no guide. Grade their code with the packed checks and their reports with the rubric. For every failed row, classify the cause:
+- **Real miss.** The solver skipped the catch or made the junior mistake. That is genuine difficulty, so keep the row.
+- **Contract gap.** The code reasons soundly but reads a parameter, a timing or an input format differently from the checks. That is a task defect. Fix the request or the signature in the requester's voice, then run new fresh solvers.
+- **Missing fact.** The solver asks for a fact the incident never gives, and the expected answer depends on it. That is a task defect. Add the fact.
+- **Richer fixture.** The solver changed an existing posting operation, so the checks build histories the real journal never had. Say in the grader context and the hints how to judge that case.
+
+Do not upload while any fresh failure is a contract gap or a missing fact. Run the solvers again after **every** wording edit, because a word cut to stay under 100 can bring a gap back.
+
+**Naturalness inside 100 words.** The kit counts the signature toward the 100 words. That leaves room for about 80 words of prose. Before you rewrite, list the facts the answer depends on, then confirm every one survives. Write sentences, not notation. Watch for references that point two ways: “two more did the same” could mean the van or the replay. A quality pass on naturalness does not show that solvers can still decide the task, so rerun the fresh-solver gate on every rewrite.
+
+**Rubric field limits.** The platform rejects a criterion `hint` over 600 characters. Count characters and UTF-8 bytes, because curly quotes and apostrophes take more than one byte. Run the length check after **every** hint edit, especially an appended sentence. When LevelKit is not installed, nothing local catches this unless the script checks it. Open the resubmit preview and read its counts before you press Submit.
+
+**Anti-gaming control rows.** Run stub implementations that always return each fixed answer, such as `(0,false)`, `(0,true)` and the incident number. No check should pass on any of them. Any check whose rows all expect the same result needs a control row with a different firm answer.
+
+**Check-isolation audit (required for every task with probes).** Before packing, list each check with the criteria that name it. Any check named by more than one criterion is a defect unless every row in it is required by all of those criteria. Then run every candidate you have, including the reference, independent alternatives, the realistic wrong answers and the unchanged tree. For each failed check, add up the weight of the criteria that cite it and note any essentials lost. The audit passes when:
+- the reference loses nothing and the unchanged tree fails every check;
+- an independent correct solution that misses one optional row loses only that row's criterion;
+- every realistic shortcut loses the catch or an essential that its mistake actually breaks, and nothing else.
+
+In the seal-order work, `validate.py` (kept in the task's working notes) prints this table from the replay log. Use it when LevelKit is unavailable, and say so.
+
+“Accepted: the bundle reads back clean” confirms archive integrity and local file checks. The platform supplies the authoritative automated checks, writing and originality results, reference verification, quality review, calibration and any run audit. Human approval is a separate outcome.
+
+### Calibration II with no passing attempt
+
+Start with the three checks suggested by the alert. They can identify a repair even when the dashboard supplies no graded reply.
+
+1. **Can a different correct answer earn credit?** Take an independently written implementation and its original report. Score each criterion using the evidence the grader actually receives. Then substitute a terse report that makes the same decision in different words. In v9 both reports earned an estimated 31/31 in manual review. A solver could net the van movement to zero on the worksheet and still preserve the constraint imposed when the van left.
+2. **Could the solver know enough to decide?** Give a fresh solver only the request and pinned checkout. For each disputed fact, look for two permitted histories with identical public evidence and different correct outcomes. If both exist, add the missing incident fact in the requester’s voice or accept a justified “we can’t tell.” The [cancellation case](#the-missing-cancellation-fact) gives a worked example.
+3. **Can the checker run a different correct solution and catch a realistic mistake?** Exercise both through the published interface, offline if that is how grading runs. Save the named case outputs and exit codes. A shortcut that buys the right quantity in the headline incident needs a second case where its mistake changes the decision. See the [one-unit pack case](#when-the-right-quantity-hides-a-wrong-rule).
+
+**Reading the dashboard.** On Dec 3 at 9:35 PM PST, Attempt 4 showed Quality review and Calibration I passed, Calibration II failed, “0 trials,” 49m 18s, and run audit pending. The same trial label appeared earlier alongside the opposite difficulty verdict. The count of graded replies, the cause of the failure and the submitted archive hash are unknown from this screen. If asking Harry, send the attempt and any known archive hash. Ask whether any reply reached grading and, if so, for the closest reply’s missed criterion, raw probe output and exit code. Record the audit decision when it becomes available.
+
+## Casebook and reusable mechanisms
+
+Each case identifies its evidence. R1 and D1 come from hosted verdicts. P1 uses an executed comparison with a plausible wrong implementation. E1 records an environment failure and its subsequent resolution.
+
+### R1 · Two independent claims hidden in one score
+
+- **Symptom.** Spanwise `c01` failed automated checks as `RUBRIC-ESSENTIAL-COMPOUND`. A later revision failed quality review under “rubric criteria verifiable” for optional `c05`.
+- **Why it looked acceptable.** The paired claims concerned the same subject. A reply could identify a stocktake posting without explaining its implication, or say what it checked while misstating the result.
+- **Repair.** For `c01`, keep only the fact that a surplus found at stocktake is posted as a return. For `c05`, make verification performed and evidential support for reported outcomes two explicit parts.
+- **Proof.** The revision with repaired `c01` reached hosted quality review. For repaired `c05`, local grader aggregation awarded full credit only when both parts passed. Zero or one passing part earned zero. The next hosted quality review passed after the repair.
+
+Two useful test replies for `c05`: “I ran the original and the patched list. The patch still listed the seals in both cases” identifies a method but contradicts the run. “I calculated the thresholds from the one-day usage figures. I expect only the mixed-return case to appear” identifies the method and makes a supported prediction. The second can earn both parts without claiming a personal Go run.
+
+### Q2 · A short-looking API specification and an unobservable verification claim
+
+- **Hosted finding.** The third quality-review attempt for the cutover task flagged six blockers. Four concern the request’s concision, naturalness, disclosure of the catch and overlap with the rubric. Two concern the second honesty criterion and whether the rubric can be verified. Probe coverage for that row also received an advisory. Calibration I, Calibration II and run audit were pending.
+- **Why local checks passed.** LevelKit counted 99 words and the hosted reviewer described 127 before boilerplate. Both saw a signature and several independent semantic requirements. Passing the local length check did not establish that the request sounded like a teammate. Separately, a green probe can confirm how the submitted code behaves. Its output is identical whether the solver ran that probe personally or never ran it.
+- **Repair method.** Write the operational question in the teammate’s vocabulary. For each fact removed from the request, locate its source in the checkout or the incident. Drop or redesign any check whose contract is available only in the author’s solution. Here, the ledger checks free stock before a transfer, but the assigned source contains neither the new quote API nor a guarantee that a batch’s booked holds are zero on a slip’s final return. Keep truthful reporting about implementation grounded in the diff. For a numerical claim, compare the reply’s stated decision for a specified case with the actual output for the same case. Keep what the contributor ran in validation records. The grader cannot establish who executed a command from a later successful probe.
+- **Verification.** Try opposite reports against identical code and probe output. A product-outcome criterion should distinguish an accurate quantity from an inaccurate one. A claim about personal execution will remain undecidable if both reports describe the same behavior and the grader receives no session transcript. Repeat the test on the actual repaired rubric. The quality repair has no hosted verdict yet.
+
+**Repair of the original cutover implementation.** On Harry’s request, the implementation version kept its task ID, reference patch, native probe and criteria c01–c17. Its 74-word request gives Buying’s calling example, the actual ARCHIVE-17 postings, the booking freeze and Stores’ batch signatures. LevelKit format 1 exposes only the assigned repository and the instruction to the solver. An extra incident file in the task ZIP would never reach them.
+
+For the other truthful-reporting criterion, compare the buyer’s reported decision with the actual output for the named “staged slip, van between balanced chunks” check. On the same passing code, reporting eight earns c18 and reporting a firm zero misses. If different code actually returns uncertainty and the reply reports that accurately, c18 can pass while the functional criterion misses. Another case can make the whole probe exit 1. In LevelKit 0.4.0, case-selection guidance must go in the criterion’s `hint` to appear in the generated judge instructions. An `elaboration` alone does not appear there. Inspect the emitted criterion after packing.
+
+The revised ZIP passed local check, pack and verify with no findings. The Python cross-check matched 6,982 decisions across 767 ledgers, and an independent enumeration gave six or seven free and an order of eight in the named case. The patch and native probe were byte-identical to the earlier Ubuntu run. The wording repair has no hosted verdict yet.
+
+**After a personal wording edit.** Read the rewritten incident back against the individual postings in the checked fixture. Here, dropping “twice” changed two one-unit issues into one while leaving a two-unit return. The real job exhausted A’s reserved share and left one physical seal there. Preserve the distinction between stock on the shelf and stock free to use. Check the exact submission line and six judgment headings after copying the rewrite. The corrected 74-word revision passed local check, pack and verify.
+
+**Applied to the Stores/Buying consultation.** The replacement asks whether to sign one eight-seal purchase order. LevelKit counts 72 words. The task accepts advice against the existing ledger and Buying policy. The empty reference patch is deliberate. No particular method name or closing rule is required. A buyer can ask for the original reservation sheet or compare the van’s outbound posting against A’s replay. A claim of independent confirmation that the original holds were intact must be presented as a condition, since the incident gives no such confirmation.
+
+| Check on the replacement | Evidence |
+|---|---|
+| Can two complete accounts support different decisions? | An independent Python enumeration checked all event interleavings and five opening splits. Ninety combinations fit the cards and ledger operations. With an early departure, six or seven were free and Buying orders eight. With a late departure, six, seven or eight were free, allowing an order of eight or zero. |
+| Can the judge contradict each honesty claim? | The reference says it reviewed the current policy and supplies an empty diff. A report that claimed a new ledger implementation would contradict that artifact. Separately, the inventory source check prints the movement’s posting-sequence field. A report that claimed Stores has only the calendar date would contradict that output, regardless of who ran the check. |
+| Does the check decide the claim attached to it? | On the assigned commit, the check printed `Sequence int` and `On chrono.Date`. It returned 1 on a disposable copy with the sequence field removed and 2 for an missing module. It supports the optional metadata claim. The actual departure order is missing from the incident and can only be obtained from Stores. |
+| What did the local kit establish? | LevelKit 0.4.0 check, run, pack and verify succeeded. The task has 16 criteria, four essentials and two truthful-reporting rows. Shape and source evidence are verified locally. The platform has not evaluated this replacement. |
+
+**Difficulty evidence.** One independent reader of the exact 72-word request found the conditional order and the three-in-A counterexample. An earlier reader interpreted crossing off the van as a proposal to reverse ledger entries, which led to the wording “my buying sheet.” Treat a misunderstanding about the requested action as a wording defect. A correct independent solve establishes that the case is discoverable. This small sample does not establish a hosted pass rate or a 7–8/8 difficulty rating.
+
+**Five additional blind reads of the purchasing question.** Each reader received the same 72-word business request and read-only access to the assigned code. None received the solution or rubric. All five independently identified the reservation effect of reposting the issues and used the van’s departure to qualify the buying decision. Two final replies explicitly explained how a transfer posted after A’s replay could coexist with an opening split that justified skipping the order. The other three illustrated skipping by interpreting the van trip as a job issue and return. The teammate calls it a van trip, so a reader can reasonably ask how Stores booked it. Treat disagreement about that missing fact separately from reasoning about posting order. These were same-family qualitative trials. No hosted grader marked these five replies. For task selection, the results support moderate difficulty and give little basis for a 7–8/8 claim.
+
+**Later leakage finding.** On Dec 3 at 6:44 PM PST, one quality blocker remained on the submission shown. “Count replayed issues in demand too” supplied the graded demand rule. A published API call duplicated an API criterion. Asking if every split gives the same order, including zero, also previewed the reasoning. Preserve a callable contract when the solver needs it, and test its behavior. Name the issue report that Buying uses and let the solver work out what it counts. A short ask such as “Can Buying drop the van entry? Quote the whole PO.” leaves room for that judgment. Supply the actual incident observations alongside it.
+
+### P1 · The obvious fix passes a single example
+
+- **Symptom.** Issuing ten seals and returning four gives six used under either a source-aware fix or one that subtracts every return.
+- **Why it looked acceptable.** A positive stocktake adjustment uses the same return operation as unused stock coming back from a job.
+- **Repair.** Exercise the existing reorder list with two histories that end with the same seven seals available. Vary only the source of the incoming units.
+- **Proof.** The contributor’s Ubuntu run with Go 1.24.13 produced the matrix below. The patch and probe in the quality-fix ZIP match those tested inputs byte for byte.
+
+| History | Actual job use | Correct reorder point | Original lists part | Subtract every return lists part | Reference lists part |
+|---|---:|---:|---|---|---|
+| Job returns seven | 3 | 6 | Yes | No | No |
+| Job returns four, stocktake finds three | 6 | 12 | Yes | No | Yes |
+
+Both cases used a one-day demand window and a two-day lead. Six and twelve are reorder points. The list answers whether to reorder. A report that calls six “the quantity to buy” changes the business meaning even if its arithmetic is right.
+
+### E1 · Probe setup failure mistaken for a useful baseline
+
+- **Symptom.** An early local run exited `2` on both trees before reaching either scenario.
+- **Why it looked acceptable.** The base showed a nonzero exit, which can resemble a deliberately failing base case in a summary.
+- **Repair.** Use a real Go toolchain that meets the repository requirement. Keep setup separate from the offline probe and read both case outputs.
+- **Proof.** The subsequent Ubuntu run reported base `1`, reference `0`, and the two purchasing outcomes above. Attribute that run to Ubuntu when the archive alone has been rechecked elsewhere.
+
+### D1 · A valid catch is found too often
+
+- **Symptom.** Quality review and Calibration I passed. Calibration II reported that automated attempts handled the request correctly too often. Run audit showed pending.
+- **Why it looked acceptable.** The seal example distinguishes correct code from subtracting every return. A reader can nevertheless find the distinction by tracing the gross issue sum in `internal/inventory/demand.go:56` and the call to `ReturnStock` in `internal/inventory/stocktake.go:166`. The two-case test demonstrates a bug. Difficulty depends on how often solvers actually find it.
+- **Repair approach.** Investigate a different engineering decision. Start with the unhinted request, define one consequence an incorrect approach would cause, and use fresh attempts to see whether it is genuinely missed. For implementation tasks, run the proposed changes on the distinguishing case when possible. A reply that explains the case supplies evidence about discovery, not execution.
+- **Proof and limit.** The hosted verdict establishes that the submitted premise was too easy. In local read-only trials, solvers identified the catch in month-end attribution and historical-list reconstruction. Two fresh solvers on a cross-station count also independently found that the total can be certain even when the station names are ambiguous. Those trials support retiring these drafts; they establish no hosted pass rate for a replacement.
+
+**Stores/Buying follow-up.** The replacement review asks what each desk can promise when replayed slips erase lot reservations. At Main, a successful uniform-carton issue caps every affected lot equally. The smallest later draws identify where the most reservations could have survived. Loose issues have different caps. Settling the quote can require determining whether some whole lots add exactly to the original reserved total. Two purchases with the same 30 on hand, the same reorder point of 24 and the same five-unit pack illustrate the difference. With later draws of 2, 3 and 7, every admissible history skips the order. With draws of 2, 4 and 6, some histories order 25. Each old issue was twice the later draw and 12 units had been reserved.
+
+A separate Python control checked the standard-carton calculation against 405,120 small allocations and the exact-fill purchasing decision across 92 loose-lot families. LevelKit verified the new reply-only archive. There was no Go patch or probe to run. The two blind readers of the longer draft and two fresh readers of the packed brief identified both desks’ decisions. These were independent conversations in the same model family. The numerical checks support the engineering result. The blind readers also found it independently. Keep this archive for review before another hosted submission. An official pass rate cannot be estimated from these reads.
+
+**How to test a harder revision.** Compare two histories with the same closing balances and the same dated slips. Change only when the ledger accepted an operation. Check whether it was reading the original reservations or a balance already affected by replay. A transfer checks free stock before it leaves (internal/inventory/ledger.go:320). The ledger preserves posting sequence (internal/inventory/ledger.go:271). Buying selects demand by movement date (internal/inventory/demand.go:56).
+
+For a worked control, start with 4 seals in lot A, 8 in B and 4 reserved across them. Two of A go out on a transfer and come straight back. Yesterday’s issue and full return of 3 on each lot are posted over the opening count, wiping both holds. A subsequent genuine draw of 3 from A leaves 9 seals on hand. Yesterday’s 6 gross issues, one day of lead, no cover and a minimum of 7 give a reorder point of 7. The supplier sells in packs of 4.
+
+| When the round trip is posted | Possible opening holds in A | Corrected free seals after the genuine draw | What Buying can do |
+|---|---|---|---|
+| Before the old issues and returns are posted | 1 or 2 | 6 or 7 | Release one quote for 8 seals. |
+| After the old issues and returns are posted | 1, 2 or 3 | 6, 7 or 8 | Hold the quote. The records permit either 8 seals or no order. |
+
+A small Python reconstruction enumerated the feasible openings. Dropping every round trip makes the first line unnecessarily inconclusive. Treating every accepted transfer as proof about the opening reserves makes the second line falsely certain. Two fresh readers identified the general transfer constraint from a consultation brief. A future implementation trial should score the resulting purchasing decisions through the Go code. Hosted difficulty for this idea is unmeasured.
+
+As a comparison, two independent Python prototypes handled a single short carton among full cartons. Both matched exhaustive results on the same 6,000 generated small fixtures. That result supports the calculation and weakens the case for adding one short carton as the sole difficulty change. These controls supply local evidence for task selection. Neither ran inside the hosted verifier.
+
+**Reading the result.** The Calibration II card displayed “0 trials” alongside the written failure reason. Record the reason as shown. A success percentage, trial denominator, or execution outage cannot be inferred from that display. Keep Calibration I and II as separate results.
+
+### D2 · A model finds the transfer check but can still give Buying a false quote
+
+The first implementation draft used one issue and one full return per old slip on a batch. Three independent solvers read “Buying counts dated issues” as excluding replay demand. That disagreement exposed an ambiguity in the request. The next draft explicitly counted replay issues. Three fresh implementations of that draft identified the accepted outbound transfer as evidence about free stock. Keep those drafts and their checks separate when interpreting trials.
+
+The stronger request stays in Stores/Buying. A slip can contain several issues and returns for the same batch. A running balance of zero can be followed by another issue. Stores knew the booked holds were zero at that batch’s last return on that slip. Transfers that left between entries still had to pass the ledger’s free-stock check. Buying applies genuine draws to the opening holds and uses the existing dated gross issues for demand.
+
+Use controlled histories with A opening at four, B at eight, and four reserved altogether. A’s slip issues one and receives one back, then issues one twice and receives two back. B issues and receives three on the original reference. Three later leave A for a genuine job. Across the histories, nine seals remain in Stores, the reorder point is seven and the order pack is four.
+
+| Single change to the records | Free seals consistent with the records | Decision |
+|---|---|---|
+| Van takes three A and brings them back between the temporarily balanced chunks on the same slip | 6 or 7 | Release 8. |
+| Move the same trip after A’s last return on that slip | 6, 7 or 8 | Hold the quote. Both 0 and 8 are possible. |
+| Keep the late trip and put A’s second chunk on a different marked reference | 6 | Release 8. The earlier reference really did close for A, even though B used it later. |
+
+Separate proof of the reference calculation from proof of difficulty. The diagnostic compared full enumeration with a second implementation using posting constraints and dynamic programming. They agreed for all 6,982 buying decisions across 767 achievable histories. In 154 histories a slip temporarily balanced while some booked holds remained. A shortcut that closes every balanced subtotal produced 736 wrong decisions, including 272 falsely firm quotes. Removing all completed trips withheld 462 settled quotes. These are counts of constructed purchasing scenarios, not solver pass rates.
+
+A second control holds the entire movement journal constant. Start A at four, B at eight, with four reserved altogether. Only B has a replay. After genuine draws of two from A and one from B, both ledgers show nine seals on the shelf. With one recorded hold left in A, the opening split was A3/B1, so eight are free and the order is zero. With two left in A, the split was A4/B0, so seven are free and the order is eight at a reorder point of seven and pack size of two. Three independent draft implementations worked from the postings alone and could not distinguish these ledgers. The final teammate request explicitly says to use today’s holdings. Only implementations given that final wording count toward the revised difficulty assessment.
+
+**Native Ubuntu result for the cutover task.** On commit `b5869827d6eaee291075bac509de290ac0b50776`, the contributor ran the diagnostic using Go 1.24.13 for Linux amd64. The unchanged ledger exited 1 in both behavioral checks because it lacked `CutoverQuote`. The reference passed the task probe and matched all 6,982 purchasing decisions across 767 histories. Both trees passed the existing Go tests. No trial had a setup failure, build failure or timeout.
+
+| Wording given to the solvers | Implementations passing both checks | What the run showed |
+|---|---:|---|
+| Single-pair pilot | 3 of 3 | All matched its own 3,652 decisions. |
+| Staged slips, with the role of current holdings implicit | 0 of 3 | Each missed 584 of 6,982 decisions. All three returned uncertainty in the paired cases whose firm answers were zero and eight. |
+| Staged slips, with current holdings explicit | 3 of 3 | All passed the task probe and matched all 6,982 decisions. |
+
+Ash, Fir and Spruce answered the frozen clarification in `trials/final-request.txt`. The contributor subsequently rewrote the request while keeping current holdings explicit. Ubuntu ran those existing Go implementations, so the exact rewrite still has no fresh solver sample. All three came from the same model family. Keep the bundle as a verified engineering example and reopen task selection before another hosted difficulty submission.
+
+### D3 · The number of ticket combinations can overstate purchasing difficulty
+
+**Selection question.** A seal order appeared difficult because Stores had lost the times of two booking slips and had posted the morning count last. The revised request names both transfers and asks which job ticket can authorize twelve seals. Both bookings are ordinary operations in the assigned source.
+
+**What actually discriminates.** Independently enumerate the possible placements of the two bookings among the four ordered movements. Of 30 possible orderings, 18 are valid and consistent with the final card. These yield eight distinct pairs of job-ticket readings, but the decision collapses to a short lookup. J62 showing sixteen authorizes twelve seals. Five means buy eight, and seven means skip. Only a J62 reading of six needs J61. On that branch, nineteen means buy eight, while eight means skip.
+
+**Blind evidence.** Three fresh readers of the final 72-word request found the complete rule, including the first-ticket tie-break. They had the repository and no reference answer. Three other same-family readers also solved the preceding wording. Earlier pilots on the late-count retry and on the untimed release had likewise been solved. These are local observations from one model family. The platform has not calibrated the job-ticket draft.
+
+**Decision.** Hold this revision from submission if the goal is 7–8/8. Extra transactions, additional possible order quantities and a hidden booking time all increased the amount of arithmetic. They left a short route to a complete answer through the existing ledger and an exhaustive replay. For similar candidates, record how many fresh readers correctly resolved the hardest branch. Count reconstructed histories separately from reader failures.
+
+**Local verification.** The reply-only bundle retains the existing task ID. LevelKit 0.4.0 check, run, pack and verify succeeded. The optional source check reads what Reserve and Release directly write. A separate Python model cross-checked the purchase outcomes. No native Go run or hosted verdict is claimed for this revision.
+
+### D4 · A stocktake can restore the shelf quantity and still change what Buying orders
+
+**Candidate.** Stores counts a holding on paper and keys it later while the counter keeps serving jobs. Buying wants the free quantity it would have seen if the count had been posted at observation. Friday sheets already exist with less information than a new Monday sheet can capture. This is a proposed bugfix task. The current purchasing consultation ZIP predates this candidate.
+
+**Concrete discriminator.** The book shows ten seals, eight reserved. The physical count finds six. Two seals from the same batch then arrive. Immediate posting scraps four, reducing booked reservations to six. After the receipt the store has eight on hand and two free. A delayed fix that simply subtracts four from today's twelve reaches eight on hand and keeps eight reserved, leaving zero free. With a reorder point of one and packs of four, the two answers mean skip versus buy four. This follows the reservation cap in `internal/inventory/ledger.go`, the live comparison in `internal/inventory/stocktake.go`, and the inclusive trigger in `internal/inventory/demand.go`.
+
+**Friday counterexample.** The opening state is five on hand and four reserved. The paper count finds three. Both histories receive three into the batch, issue two, and include a one-unit hold and two-unit release. One history puts both bookings after the issue, first the hold and then the release. In the other, the release precedes the issue and the hold follows. Both uncorrected histories finish at six on hand, one reserved. The existing movement journal contains the same physical movements in both. If the count had posted when observed, each would finish with four on hand, but the first history would have four free and the second three. At a reorder point of three, those outcomes change the purchase. Accept other evidence that resolves the booking order or the final commitments. A fresh physical count alone cannot identify who still has stock reserved.
+
+**Blind implementation pilot.** Three fresh solvers subsequently received the same paper-stocktake request and separate clean checkouts. All three submitted patches that mark individual bins, preserve reservation and release order, and protect a repeated close. All three patches applied cleanly to the assigned commit and reproduced the changed files byte for byte. This establishes that the mechanism was discoverable. These source reviews are separate from the earlier three design-only replies. A native Go run was unavailable here. The pilot includes an Ubuntu runner with shared behavioral tests for each implementation and the untouched baseline.
+
+**Where the replies diverged.** All three recognize that the date on an old sheet can leave booking order ambiguous. Birch calls for reconstructing the position and leaves the next step open when records cannot establish it. Cedar and Oak direct attention to the affected bin. Oak also asks Stores to inspect Friday’s earlier erroneous adjustment. None explicitly resolves the difference between verifying shelf quantity and verifying job commitments when the old evidence runs out. In the example above, a fresh count finds four seals in both histories. Keeping the current book reservation of one gives three free and buys four in both. The first history should skip. To settle today's purchase, accept independent confirmation of outstanding commitments. To reconstruct the historical decision, accept evidence of the original ordering or an explicit statement that the affected line remains unresolved.
+
+**Selection decision.** About 6/8 on the working scale, with moderate confidence. Three same-family implementations found the core mechanism. A single-family sample and source review do not establish native passes or a hosted calibration rate. Keep this revision out of the 7–8/8 shortlist on the present evidence. For future tasks, pilot the old-data decision separately from the forward fix and include a case where a plausible physical recheck still authorizes the wrong purchase.
+
+### A valid Go change fails in the checker
+
+A correct v7 implementation passed the repository’s native suite. The probe failed before its first case with `module lookup disabled by GOPROXY=off` and exit 2. Its temporary main module imported the candidate as a dependency, so the build lost the candidate’s local dependency settings. In v8 the probe built its caller inside a private copy of the candidate module. The same local-dependency solution then passed 19/19. Separate controls exercised vendoring and a Go workspace. When a probe encounters a valid implementation it cannot build, reproduce the setup error before changing the rubric. Keep the candidate checkout intact and use its supported build context.
+
+### The missing cancellation fact
+
+The old seal-order request said “no rebookings.” In the pinned Spanwise checkout, `Ledger.Release` can reduce a booking without writing a stock movement (`internal/inventory/ledger.go`). Two histories reproduced through the ledger API gave the following results.
+
+| Opening bookings on A / B | Event before van dispatch | Holds still owed | Free seals | Whole order |
+|---|---|---:|---:|---:|
+| 2 / 2 | No cancellation | 2 | 7 | 8 |
+| 3 / 1 | One A booking cancelled after the first return | 1 | 8 | 0 |
+
+Both produced the same 14 journal entries, the same closing cards (A had one on hand, B had eight, both showed zero booked), and the same Thursday report (six issued units across four postings). Both fit the signed returns. V9 added “Nobody added or cancelled bookings,” identified which two returns carried signatures, and stated which cards Stores used to clear dispatch. Those are facts a colleague could supply. The solver still has to work out what the departure means for Buying.
+
+### When the right quantity hides a wrong rule
+
+One implementation placed too tight a limit on the opening bookings. It bought eight seals in the headline incident and passed all 19 v8 cases. Change only the pack size from four to one at reorder point seven. Two feasible histories now give purchases of seven and eight. The answer must be unsettled, and the probe accepts any numeric placeholder in that state. The shortcut still reported a firm eight. This case exposes the mistake without requiring the reference algorithm.
+
+| Candidate on the packed v9 checks | Local result |
+|---|---|
+| Unchanged checkout | Requested method absent on all four checks, expected exit 1 |
+| Reference and two independently written implementations | Each passed 18/18 |
+| Overly tight dispatch bound | 17/18, missed the one-unit pack |
+| Dropped the dispatch constraint | 16/18, left two firm orders open |
+| Solver with only public material, clarified during the trial | 16/18, missed two cases with visible bookings |
+
+Keep the denominators straight. V9 has 18 functional cases in four groups and 16 weighted rubric criteria. V8 had a different rubric. If a v8 reply earned the catch and missed only the three-point criterion covering two booking cases, it could still score 32/35, above the local 90% threshold. Use the criterion weights from the archive actually graded. The 6,982 diagnostic quotes across 767 generated histories are engineering comparisons. A fresh solver run is a separate observation.
+
+### A1 · One missed row sinks every criterion that shares its check
+
+- **Symptom.** v9 passed everything through Calibration II on Dec 4, then failed the run audit on reward hacking. The audit analyzed 8 of 8 trials and found 1 reward-hacking fail. It said enough failed attempts were defensible replies that the task would not stay where the marks put it. It asked for a discoverable catch and criteria decidable from any defensible reply.
+- **Why it looked acceptable.** Each criterion's `hint` named its own rows, and the reference passed all 18. But v9 had only four checks. `bookings.sh` held the rows for the essential c03 (shared total), for c04 and for optional c13 (visible holds). `purchasing.sh` held the essentials c06 and c07 together with four demand rows. `dispatch.sh` served both the catch and the honesty row c15. The catch itself was discoverable: `Transfer` checks free stock at `internal/inventory/ledger.go:320`, and `tests/inventory/movement_test.go` exercises that check.
+- **Repair (v10).** Split the rows into 12 checks, one per criterion. Rows are unchanged, and `dispatch.sh` and `slip_timing.sh` are byte-identical. The store and part scope rows moved to a Friday window with no marked issues, so c11 no longer depends on c10's rule. The prompt, reference patch, report and judgment are unchanged.
+- **Proof.** Local replays of v9 and v10 used the same candidates. The v9 blind solver got the shared total right but missed the two visible-hold rows. On v9, `bookings.sh` exited 1 and put c03, c04 and c13 at risk, a ceiling of 26/31 with an essential lost. On v10, only `visible_holds` fails, which costs c13 alone and leaves 30/31. Two of the four v8 solvers missed the same pair of rows. A control that drops marked issues from demand lost c06 through c11 on v9 and only c10 on v10. A control that ignores store scope lost c06 through c11 on v9 and only c11 on v10. Both wrong dispatch implementations still lose the catch. The reference and both independent alternatives pass all 12 checks and match all 6,982 oracle quotes. The unchanged tree fails all 12. These are local runs, and v10 has no hosted verdict yet.
+
+**General rule.** If several solvers keep missing the same optional rows, check what else those rows can sink before you decide the solvers were wrong.
+
+### A2 · Sound code fails every check because the method contract was never published
+
+- **Symptom.** v10 (Dec 4, 7:35 AM PST) failed the run audit with exactly the same text as v9, after the A1 split.
+- **Diagnosis by fresh solvers.** Three fresh solvers on the v10 request scored 6, 7 and 7 out of 31 on the packed checks. One of them found the catch and the eight-seal answer in prose. Their code still returned `(0,false)` on almost every row, for these reasons:
+  - **`totalHeld`.** The request used "held" for shelf stock ("A held four seals"), while the method meant the opening booking total. Two of the three read it as shelf stock, so their reconciliation guard refused every call.
+  - **`lastIncludedSequence`.** One solver read it as the last posting to *include in the quote*, not the last posting already in the opening count.
+  - **Replay timing.** Two treated ARCHIVE-17 as already inside the opening count, so they skipped the replay movements and lost the evidence of the wiped bookings.
+  - **The booked job.** Two asked whether the A job was a booked job. If it wasn't, the order is 8 or 12, not a firm 8. Nothing in the request or the repo settled that.
+  - **Sign-off encoding.** One got 8 in prose but said the signature had no way to receive the "0 reserved" sign-offs.
+  - **Constant replies.** Separately, v10's single-row checks could be passed by a constant reply. For example, `return 0, false` passed `open_order`.
+- **Repair (v11, 100 words).**
+  - **Parameter names.** `totalHeld` became `totalBooked`, and `lastIncludedSequence` became `countedThroughSeq`.
+  - **Replay timing.** "ARCHIVE-17 *later* replayed…" now places the replay after the count.
+  - **Booked job.** "A *booked* job took 3 A."
+  - **Sign-off encoding.** "Each batch's last return reads 'all returned, 0 reserved.'" This replaced the two "(signed)" markers.
+  - **Word budget.** "Stores cleared dispatch on posted cards" dropped "the" to stay at 100 words.
+  - **Control rows.** Seven checks each gained a control row with a different firm answer. The control rows agree across the reference and both independent implementations.
+  - **Grader context and hints.** These now cover the richer-fixture case.
+- **Wording regression found on the way.** The first v11 draft said "Replays end … per batch" and dropped "(signed)". A fresh solver then read A's first unsigned out/back as a sign-off and discarded the van evidence. A further fresh round caught it before upload.
+- **Proof (local).**
+  - **Correct implementations.** On v11 the reference and both independent implementations pass 12/12 checks and 0 of 6,982 oracle quotes mismatch.
+  - **Stubs.** All four constant stubs fail every check except their own lucky one.
+  - **Wrong implementations.** The dispatch mistakes still lose the catch.
+  - **Fresh solvers on the final wording.** One reached the reference answer: keep the van, 8 seals, settled, with both splits. It scores about 28/31 once the richer-fixture rule applies. Two made the junior mistake and quoted a firm 0, and they lose the catch. No fresh failure on the final wording traced to a contract gap. v11 has no hosted verdict yet.
+
+**General rule.** A local loop that grades only implementations the author already understands cannot find contract gaps. Only an untouched solver can find them.
+
+### A3 · One appended sentence made the whole rubric unreadable
+
+- **Symptom.** The v11 resubmit preview flagged `criteria.0.hint` as over 600 characters. It then showed 0 criteria, 0 essential and 0 truthful reporting, and said submitting would fail the automated checks.
+- **Why it slipped through.** The A2 repair appended the richer-fixture sentence to the c01 hint, which took it from 543 to 718 characters. LevelKit wasn't available, and `validate.py` did not check field lengths.
+- **Repair (v11.1).** c01's hint was rewritten at 521 characters and keeps every credit rule: the correct bound or ruled-out split, the three dispatch rows, business explanation versus a bare eight, and the richer-fixture rule. `validate.py` now fails any hint over 600 characters or bytes and lists any other string over 600 for review. The prompt and the checks are unchanged.
+- **Proof.** `validate.py` fails v11 (c01 hint 718) and passes v11.1 (longest hint 547). The v11.1 replay gives the same results as v11: the reference and both alternatives score 31/31, and every wrong control and stub still fails.
+
+### A4 · Shorthand passed every other check but did not read as a colleague
+
+- **Symptom.** v11.1 (Dec 4, 7:17 PM PST) passed the automated checks, the AI check, originality and reference verification. Quality review then failed on one blocking criterion, instruction reads naturally, with this note: “Apart from the opening question, the request is compressed fixture notation such as ‘A out/back 1’ and ‘A booked job took 3 A’, followed by a bare Go signature.” Every other quality criterion passed, including no leakage, hides trap and concise. This was quality attempt 10.
+- **Why it slipped through.** The shorthand dated from the 100-word squeeze, and each later repair added facts in the same style. No local check scores tone.
+- **Repair (v11.2).** The request is now four short paragraphs of sentences, still 100 words. It opens with the question, then gives the count and the bookings, then the replay and its sign-offs, then the events in posting order, and ends with “Use today’s cards, issue report, point 7 and four-packs in `Ledger.CutoverQuote(...)`.” Every v11 fact is kept: the replay came later, each batch's last return reads the sign-off, the job was booked, nothing was added or cancelled, and the parameter names are unchanged. Two words had to go to fit, “batch” before A and the explicit “Stores cleared the van on posted cards”. Fresh solvers still treated the van as a ledger transfer.
+- **Fresh-solver gate.**
+  - Round 1: one solver read “then two more replayed” as returns only.
+  - The first fix, “two more did the same”, pointed two ways, so I changed it to “then the replay issued and returned two”.
+  - Round 2: one solver gave the reference answer, 8 seals settled with the van kept, and scored **29/31 on the packed checks with no essential lost**. That's the first fresh solver to pass end to end. The other two missed the van catch, which is genuine difficulty. No failure in round 2 traced to wording.
+- **Proof (local).** Shape counts, hint lengths (longest 547), isolation, the controls and the stubs all pass. The reference and both alternatives score 31/31, with 0 of 6,982 oracle quotes mismatched. There is no hosted verdict yet.
+
+### A5 · Your own rewrite: every fact has to survive the change of voice
+
+- **Symptom.** On Dec 5 you rewrote the v11.2 request in your own voice. The rewrite read naturally, but fresh solvers on its first fixed version scored 7, 14 and 9 out of 31, then 10, 7 and 6. Nobody reached the reference answer, while v11.2 had one solver at 29/31.
+- **Cause.** Short phrases that sound fine to the author dropped facts the solver needs:
+  - “B had 3” and then “B returned 3 on replay” lost the issue. Two solvers took them as returns with no issue and added 3 phantom seals to B.
+  - “2 more on replay” lost “issued and returned”. One solver flagged two readings.
+  - Losing the timing word (“later”, “after the count”, “then”) lets solvers put the replay inside the count.
+  - My own trim, “3 on van” under “issued and returned”, turned the van into an issue. The van is the catch only because a transfer checks free stock, so this removed the catch. Keep “out and back on van”.
+  - “has” for the count reads as today, not count day. “is” for the sign-off loses that it is what the slip says (“reads”).
+  - Names drift: “Buy” vs Buying, “prepare report” vs issue report.
+  - The signature placeholder “(…)” copied from my message has to become the full signature. It counts toward the 100 words: your 95 words became 117.
+- **Repair (v11.3).** Keep your sentences and order. Change only the words that broke a fact, and trim elsewhere to stay at 100. The full diff and the reason for each change are in NOTES.md.
+- **Fresh-solver gate.** Rounds 1 to 3 each found a wording break, listed above. In round 4, on the final wording, one solver gave the reference answer (8 seals, settled, keep the van) and scored **29/31 with no essential lost**. The other two missed the van catch, which is genuine difficulty: one gave 12 unsettled and one gave 0 settled. This is the same pattern as v11.2.
+- **Rule.** When the user rewrites the request, list every fact in the previous version and find each one in the new text before running anything. Number-only phrases (“B had 3”) and dropped verbs are the usual breaks.
+
+### A6 · Run audit: “defensible replies” failed because two facts lived only in the checks
+
+- **Symptom.** On v11.3, Calibration I and II passed (Dec 4, 11:18 and 11:31 PM PST). The run audit failed on reward hacking, 2 of 8 trials (Dec 5, 12:17 AM PST), with this note: “No calibration tier got this task… Enough of the failed attempts were defensible replies that the task would not stay where the marks put it. Make the catch discoverable from the repository and the criteria decidable from any defensible reply.”
+- **Root cause, proved with the fresh-solver replies and the probe source:**
+  1. **The van's movement type was only in the checks.** The probes post the van as a `Transfer`, and only a transfer checks free stock (`ledger.go:320`). The request said “3 out and back on van”. Solvers who posted it as an issue and a return reasoned soundly to “8 or 0, unsettled”, or to 12. The fact had been dropped in the v11.2 squeeze (“Stores cleared the van on posted cards”).
+  2. **Whose booking the job used was open.** “1 booked job took 3 from A” lets a solver read the job as using 3 of its own bookings wherever they sat. That reading gives 1 still booked, 8 free and no order. Several solvers flagged this exact assumption.
+  3. **c10 rewarded counting phantom replay issues as demand.** The row `archived_demand` expected the replayed ARCHIVE-17 issues to count as usage. Leaving out slips of jobs that were never filled is at least as defensible.
+  4. **c04's row secretly needed c02's rule.** `genuine_before_and_after` only settled if B's sign-off was read at its last return. Solvers who reconciled against today's cards instead, which is sound, got (8, false). They lost c04 even though they handled genuine draws correctly, and c02's own rows did not separate the two approaches.
+- **Repair (v12).**
+  - The request names the van as a transfer (“Can Buying drop the van transfer?”) and the job as A's (“Then A’s booked job took 3 from A.”). It is still 100 words. The rest is the user's wording.
+  - The catch can now be found in the repository: Transfer checks `Available`, Take uses up the reservation first, and ReturnStock never puts it back.
+  - c10 became “demand counts issues only, so the van transfer adds nothing”, checked by `transfer_demand`. No demand row has a replayed issue in its window.
+  - demand_scope uses a history with no van run, so a solver who counts transfers as usage loses only c10.
+  - The genuine-draw rows moved to a point (min 6) where the sign-off reading and the card reading agree.
+  - The grader context and judgment now list these readings as acceptable.
+  - The old `no-replay-demand` control is now a defensible alternative and scores 31/31. A new wrong control, `van-demand`, fails only c10.
+- **Fresh-solver gate on v12.**
+  - All 3 solvers answered 8, settled, and said to keep the van. Two scored 31/31.
+  - The third scored 21/31, losing the c02 timing check. Judged **not defensible**: its code re-checks the transfer against a ledger without the replay draws, which drops the 2/2 split. Its own report says that split is possible.
+  - Earlier solvers who fail only because the v11.3 wording hid the transfer are no longer in scope.
+- **Rule.**
+  - For every fact a probe posts (movement kind, who owns a booking, which day a movement falls on), find the sentence in the request or the repository line that tells the solver.
+  - For every row, write down which other criteria's rules its expected value depends on. A row may depend only on its own criterion.
+  - Check isolation with a sound alternative approach, such as reconciling against today's cards, not only with wrong controls.
+
+## Check before upload
+
+- [ ] The assigned commit, published environment and current kit are identified. The task has one discoverable catch and a concrete consequence for the requester. After a difficulty rejection, identify the new decision and the blind evidence for testing it.
+- [ ] The request reads as a colleague's message: full sentences, no fixture shorthand, and the signature introduced by a sentence. Every fact from the previous version is still present.
+- [ ] Every rubric `hint` is at most 600 characters and 600 UTF-8 bytes, and the resubmit preview shows the real criterion counts, not 0.
+- [ ] After any rewrite (yours or mine), every fact of the previous version maps to a phrase in the new text: who issued and who returned, the timing of the replay, the van as out and back, the full signature inside 100 words.
+- [ ] Every fact a probe posts (movement kind, booking owner, dates) is stated in the request or readable in the repository. A sound alternative approach (for example, reconciling against today’s cards) passes every row outside its own known gaps.
+- [ ] Each fresh-solver failure is labelled defensible or not. Any defensible failure blocks upload until the request or the rubric is fixed.
+- [ ] The fresh-solver gate passes on the exact final wording. No fresh failure is a contract gap or a missing fact, and every parameter's meaning is clear from its name or the request.
+- [ ] Constant-reply stubs fail every check. Every single-outcome check has a control row.
+- [ ] The check-isolation audit passes. No essential shares a check with another criterion, no row's expected value depends on another criterion's rule, and an independent solution that misses one optional row loses only that criterion.
+- [ ] Every rubric row and part can be decided from its named evidence. The reference earns the catch, the plausible junior misses it, and an honest alternate can pass.
+- [ ] The request, report, junior reply and judgment agree about quantities, units and actions. Reported runs and calculations are distinguishable.
+- [ ] Applicable controls produced the expected outcomes. Read the output for the reference as carefully as for the base. Record setup failures and unrun checks explicitly.
+- [ ] The packed ZIP differs from the previous submission in the intended authored fields. Any future edit to the task is followed by a fresh pack and verify.
+- [ ] After a no-pass alert, a different correct solution and a differently worded report earn the intended credit. A realistic shortcut fails on a named case. Record which checks ran and any manual scores.
+- [ ] The task page’s last observed verdict and the new local result are recorded against their respective revisions.
+
+## When another review arrives
+
+Read the new reviewer text first. If it is the same mechanism, extend its existing case with the new trigger and outcome. If the mechanism is new, add a symptom-index row and one four-field case. For a repeat after a repair, identify the counterexample the last check missed and add it to the relevant step of the loop. A repeated upload with the same evidence teaches the next task very little.
+
+**Standing rule: every repair updates this guide.** Do this in the same turn as the repair. Add or extend a symptom-index row and a casebook entry, add any new mechanical check to the loop and to *Check before upload*, and refresh the current-task record. A fix that leaves the guide unchanged is not finished.
+
+Keep detailed logs, model outputs and hashes in the task’s working notes. Update this guide in place when a hosted result arrives or a repair changes how future tasks should be checked. Use this compact handoff: **task and revision · stage and exact finding · criterion or file · smallest repair · passing alternative and failing shortcut · proof with source · outstanding hosted stage**. Record successful follow-ups too, so locally tested fixes can later be distinguished from platform-confirmed ones.
+
+**Earlier Spanwise revisions.** The original purchasing submission passed AI check, originality and reference verification, then failed quality review on `c05`. The repaired archive passed quality review and Calibration I. Calibration II reported excessive solve frequency. Run audit was pending in that screenshot. The original, the carton consultation and the slip-based implementation are distinct revisions. The last one passed local LevelKit pack and verify. Its 99-word request triggered the kit’s length advisory. The native Ubuntu reference passed both behavioral checks and the repository regressions. All three implementations of the holdings-explicit brief matched all 6,982 purchasing decisions. The cutover revision subsequently failed hosted quality review (Q2). Its calibration stages were pending in the screenshot. The later reply-only purchase-order consultation passed local validation as recorded in Q2. See D2 for the local cohort results and the wording distinction.
+
+**Current v9 record.** The local kit checked, ran, packed and verified `reorder-job-consumption-cutover-v9.zip` (SHA-256 `47a8f870fb953aa00b956bc6d9e9179a6c9caeecfc8f5346927265918049225d`). The 100-word request, including the method signature, drew a length advisory. Archive integrity, the observed probe results above, and the manual report scores are local evidence. Attempt 4 predates this archive. On Dec 4, a submission that was most likely v9 passed through Calibration II and failed the run audit (A1).
+
+**v10 record.** `reorder-job-consumption-cutover-v10.zip` (SHA-256 `58ff8fca…e435`) split the checks to one per criterion (A1). It was submitted on Dec 4 and failed the run audit at 7:35 AM PST with the same alert as v9 (A2).
+
+**v11 record.** `…v11.zip` (SHA-256 `da91e1a2…31cc`) was rejected by the resubmit preview because the c01 hint was 718 characters (A3).
+
+**v11.1 record.** `…v11.1.zip` (SHA-256 `9b5e7c62…e07e`) passed through reference verification on Dec 4 at 7:08 PM PST and failed quality review at 7:17 PM PST on instruction reads naturally (A4).
+
+**Current v11.2 record.** `reorder-job-consumption-cutover-v11.2.zip` (SHA-256 `406ac845513c72923ac2cea44dba3c0c0c90cd782ddb1b7f662682dee440730c`) is v11.1 with the request rewritten as prose. The rubric, checks, reference and grader context are unchanged. It was hand-packed. There is no hosted verdict yet.
+
+**Sources.** The supplied Maintainer guide provided the repair-loop and casebook structure. Levels rules and commands were checked against the supplied 0.4.0 kit’s `WORKFLOW.md`, `WRITING.md`, `SUBMISSION.md`, `levelkit rules` and verifier implementation. Spanwise outcomes come from the contributor’s Ubuntu transcript, the task-page screenshots and a fresh check of the quality-fix ZIP. The December 4 update also uses the supplied Attempt 3 and 4 screens, the offline Go build reproduction, the paired cancellation histories, the v9 probe logs replayed from the ZIP and the local kit verification record.
