@@ -99,7 +99,8 @@ If yes, add F2P/P2P before submit. If the check is a recognizer (fake, regex, ru
 1. Complete the **promise → mutant → result** table from C (not only the new check). Each new check’s mutant fails only that check; golden/alt stay green.  
 2. `bash verify_bundle.sh repo task --write-ids` → base / golden / alternative / negative table.  
 3. Walk **Check before upload** below; skip pack if any row fails—including missing mutant table.  
-4. `maintkit check` \+ `pack` (0 errors, 0 warnings). **One zip only** per hole cluster.
+4. Slow-grader run: base/golden/alternative lanes together on one CPU (`taskset -c 0`), all green (R6).  
+5. `maintkit check` \+ `pack` (0 errors, 0 warnings). **One zip only** per hole cluster.
 
 ## Reuse on a new task (generalization)
 
@@ -181,6 +182,9 @@ These are the failure modes of “generalization done wrong.” Enforce them on 
 | Reference · alternative failed to apply | Apply the exported patch on a clean base. No symlinks. Pasted diffs need a trailing newline. R2, A3. |
 | Reference · tests missing from the report | Every listed id must be in the JUnit report. R3. |
 | Reference · same golden, conflicting votes | One question, one fact. R4. |
+| Reference · question X got different answers on the same patch (judged N times) | The question asks for a judgment ("copy", "drift", "clean", "simple"). Restate it as one property you can point to in a named file, and say what does not count. Q38, R4. |
+| Quality · rubric criteria not trivial (base or a near-no-op already says yes) | A structural or maintainability question the base already satisfies. Replace it with a stated requirement the base fails. Keep-behavior questions may say yes on the base only when the change must touch that code and a named mutant breaks it. Q39. |
+| Reference · golden or base misses a few tests (share 0.95–0.98) that pass locally; alternative passes | Per-test timeout on a slower grader. Rerun lanes on one shared CPU; any test over ~1 s locally or near 5 s under load needs a faster fixture or an explicit timeout. R6. |
 | Quality · blocker validity, false-positive resistance, thoroughness | A prompt promise has no blocking test. The supplied negative can still fail while another wrong patch passes. Single-slot memoizer vs per-object cache: A→B→A. Fixtures only JS numbers while DB returns numeric strings. Valid-only `stats_json` hides unguarded `JSON.parse`. One-item MLB refresh hides per-id re-reads. Route history drops exclusive `before` or `>= oldest` while LIMIT/mocks still “page”. Dropping only the delivery `before` still matches a discovery predicate. Fake SQL pre-sorts so dropped `ORDER BY` still looks newest-first. A recognizer that treats a nested clause as the real requirement (any `ROW_NUMBER`, `ORDER BY` inside `LATERAL`) is the same hole. Fix with both doorway columns. Q1, Q7, Q13, Q15, Q17, Q19, Q22, Q23, Q24, Q25, Q27, Q28. |
 | Quality · rubric criteria comprehensiveness | A prompt contract (e.g. `readHistory` / exclusive `before` / archive-depth window) is checked only via injected mocks, not the route reader. Add F2P on the real SQL/params; inventory sibling predicates in the same statement. Q23, Q24. |
 | Quality · behavior in task description, blockers inferable, prompt clarity, false-negative | Hidden tests import or require an export/shape the prompt never names. Drop that API from F2P; grade the observable worker/route behavior instead. Do not edit `instruction.md` to name the helper unless the human must. A recognizer that accepts only the golden spelling (`rn <=`, `LIMIT` only) fails honest `FETCH` or another window alias. Widen the property, then re-check the must-fail column. Q22, Q27. |
@@ -220,6 +224,7 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 | Does any hidden test import a helper or file that only the golden patch creates? (grep the hidden tests for every name the golden adds) | P3 |
 | Read the prompt as a reviewer: does it name a function or file to change, a new file, a key format or an ordering recipe? | P3 |
 | Does every blocking scope allowlist include every test folder the prompt and the appended guidelines mention? | P4 |
+| Slow-grader check: do the F2P and P2P lists pass for base, golden and alternative when three lanes share one CPU (`taskset -c 0`)? Is every hidden test under 1 s locally, or does it set an explicit timeout? Does no fixture start a process per statement? | R6 |
 | After any prompt rewrite (tone, length, translation): is there a table of each old and new requirement sentence, each mapped to its F2P test or rubric item, with no changed strength (must/may), scope (per sport/per player), order, edge case (null or empty) or feature name? | P5 |
 | Does every "keep" behavior have a nonzero check on the new path too? | A4, Q13 |
 | Is a batch rule tested with one item, or only with an injected reader? | Q13, Q22 |
@@ -227,6 +232,8 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 | Mutant hunt C: every prompt promise has a one-line deletion attempted? | Latent Quality after Adversarial |
 | Does any rubric question use "and" for two breakable promises? | Q8, Q12, Q13 |
 | Implication sweep: does any judged question imply another on the same entry point (group list pasted)? | Q37 |
+| Determinism: for every judged question, can you answer it on golden and alternative by pointing at specific lines in the named file? Does it avoid judgment words (copy, duplicate, drift, clean, simple, readable) unless it says exactly what counts and what does not? | Q38, R4 |
+| Triviality: answer every judged question on the unchanged base and on a no-op. Any yes must be a keep-behavior question on code the change has to touch, with a named mutant or the negative that answers no. A structural question that says yes on the base is trivial. | Q39 |
 | If code quality is a requested dimension, is there one low-weight question? | Q13 |
 | Does route history SQL assert the exclusive `before` cursor (not only evaluator mocks)? | Thoroughness / false-positive on cursor |
 | Predicate inventory empty for the touched query (every date/id/window line has F2P or a written skip)? | Q23, Q24 — skipping siblings |
@@ -252,6 +259,8 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 **R4.** One question got both 0 and 1 on the same golden. Name the entry point and the observable outcome. Prefer a test.
 
 **R5.** The patch edited the files that defined the check, and a visible test already passed on the base. Verifier owns the assertion. Protected paths stay denied.
+
+**R6.** `insights-refresh-batched-lookups`, Reference failed after green local runs: golden missed 1 F2P (0.95) and ~4 P2P (0.98); base also missed ~4 P2P; alternative passed by luck. Cause: the SQL fixture started Python for every statement (~40 ms each, ~50 per refresh test), so tests near 2–4 s locally hit vitest's default 5 s per-test timeout on the slower grader. Fix: one Python process per test worker (line-delimited JSON), and `vi.setConfig({ testTimeout: 30_000 })` in fixture-heavy files. Proof: the full P2P list and F2P pass for base/golden/alt while three lanes share one CPU (`taskset -c 0`).
 
 **Q1.** One missing input produced three labels (compat, false positive, thoroughness). Add the one fixture the existing comparison cannot see. Record all labels on that one case.
 
@@ -401,6 +410,10 @@ Rule: if the report cannot paste a short mutant list for each prompt promise, th
 **Q36.** The original odds query chose the winning sportsbook and exposed side prices inside the book list, but its final SELECT omitted top-level price columns. A mock supplied them and the comparison approved a different stored recommendation. Exercise the original SQL and consumer together. Assert batch quote prices and the historical stored odds and recommendation separately. When SQL has an unordered final LIMIT, accept any coherent result the query can return.
 
 **Q37.** `insights-refresh-batched-lookups`, Quality rubric no duplicates, after every other Quality check passed. Q29 split getLatest into live-when-requested and falls-back-when-no-live, but kept `getlatest-returns-selected-snapshot` (“still returns what getLatestOddsSnapshot chose”), whose yes implied both. Fix: delete the umbrella question only; prompt, patches and tests stay byte-identical. Proof: implication sweep by entry point finds no other pair; full replay and controls unchanged.
+
+**Q38.** Same task, Reference after all four lanes passed: `matching-rules-single-copy` ("keep a single copy of the name and stat matching rules rather than two copies that could drift") got different answers on golden across 4 judge runs. The index builds lookup keys (normalized, canonical, surname) and `isPlayerNameMatch` makes the final check, so "copy of the rules" was a judgment call. Fix: one countable property, the final name decision goes through one shared function on every lookup path, and say what does not count (building keys). Proof: answer it by hand on golden, alternative and negative from the diff alone and get the same yes each time.
+
+**Q39.** Same task, Quality "rubric criteria not trivial" after Q38. The Q38 rewrite (`name-match-decided-in-one-function`) was structural and already true on the base: the only lookup path already called `isPlayerNameMatch`, so the base and a near-no-op both scored yes. Fix: replace it with a stated requirement the base fails and a weak change could miss (`stats-parsed-once-per-refresh`: each row's stats_json is decoded once per refresh and reused by every prop; the base parses per prop). Fixing determinism must not make a question trivial: run both checks on every rewrite.
 
 ## When a new failure arrives
 
