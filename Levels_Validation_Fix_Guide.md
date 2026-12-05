@@ -506,6 +506,6 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | Date | Project · task · revision | Finding | Guide change | Commit |
 |---|---|---|---|---|
 | 2026-12-05 | level_reorder · reorder-job-consumption · v11.3 to v12 | Run audit: defensible replies (facts only in checks, cross-criterion rows) | A6 (already in repo), symptom row | before repo |
-| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 | LevelKit 0.4.0: agent must not write the author's prose | A7, symptom row, checklist row | this commit |
-| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 to v12.2 | Fresh solvers misread “eliminate” and “booked job for A” | A8, symptom row, checklist row | this commit |
-| 2026-12-05 | level_reorder · reorder-job-consumption · v12 | Calibration I risk: pass-rate spread across tiers (4 of 11) | A9, symptom row, checklist row | this commit |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 | LevelKit 0.4.0: agent must not write the author's prose | A7, symptom row, checklist row | 06a8b84 |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12.1 to v12.2 | Fresh solvers misread “eliminate” and “booked job for A” | A8, symptom row, checklist row | 06a8b84 |
+| 2026-12-05 | level_reorder · reorder-job-consumption · v12 | Calibration I risk: pass-rate spread across tiers (4 of 11) | A9, symptom row, checklist row | 06a8b84 |
