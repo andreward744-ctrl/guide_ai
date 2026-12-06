@@ -13,6 +13,7 @@ Use this guide when selecting a Levels task, preparing its first upload, or repa
 | What the task page or kit says | First thing to inspect | Evidence that addresses it |
 |---|---|---|
 | `RUBRIC-ESSENTIAL-COMPOUND` | Read the essential row aloud. Can the fact and its implication come apart? | Keep the decisive fact, or give each necessary claim its own part. See **R1**. |
+| An author rewrite turns a named day into a relative one (“yesterday”, “last week”) | Compare every day, date and count in the rewritten request with the rubric rows, the reference reply and the probe setup. | Put the named day back (“on Tuesday”) as a minimal fix. A relative day has no anchor for the solver or the judge, and a row such as “does not claim Tuesday’s delivery is on the PO” then points at nothing. |
 | Quality review → “rubric criteria verifiable” | Read the reviewer’s cited ID, then check every optional and essential row the same way. | Try two replies that each satisfy only half. Verify how the revised row scores them. See **R1**. |
 | Quality review flags a solution-shaped request and an honesty row about testing | Read the request against the assigned checkout. For each claim, identify exactly what the judge can observe. | Make the judgment discoverable from the case and code. Compare claimed product behavior against visible evidence. See **Q2**. |
 | Reference verification fails or gives inconsistent marks | Open the reason for the missed criterion. Compare the reference reply, the submitted diff and the output available to that criterion. | Identify the sentence, hunk or probe output that decides it. Compare reference, junior and empty replies separately. |
@@ -633,6 +634,7 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - [ ] Applicable controls produced the expected outcomes. Read the output for the reference as carefully as for the base. Record setup failures and unrun checks explicitly.
 - [ ] The packed ZIP differs from the previous submission in the intended authored fields. Any future edit to the task is followed by a fresh pack and verify.
 - [ ] After a no-pass alert, a different correct solution and a differently worded report earn the intended credit. A realistic shortcut fails on a named case. Record which checks ran and any manual scores.
+- [ ] After an author rewrite, every day, date, quantity and identifier in the request still matches the rubric rows, the reference reply and the checks. Relative days are put back to named ones.
 - [ ] The task page’s last observed verdict and the new local result are recorded against their respective revisions.
 
 ## When another review arrives
@@ -696,3 +698,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 round 3 | Rollout-order premise (late-keyed count) found 4 of 4; cap reached, task retired | D1 second-source follow-up, dropped-ideas row | 8637a88 |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 rounds 4–8 | State the incident, not the mechanism: a part-delivery fact split the tiers (Opus 1 of 4) where goods-in wording gave 7 of 8 | D1 second-source follow-up | def9fdc |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 build | Kit refused a patch that added a test under the repo's own tests/ | symptom row, checklist row | 3365d26 |
+| 2026-12-06 | level_reorder · reorder-job-consumption · v13 final | Author rewrite changed “on Tuesday” to “yesterday”, which unanchored c06; restored with minimal fixes, packed 7bd3a481 | symptom row, checklist row | (this commit) |
