@@ -15,6 +15,8 @@ Use this guide when selecting a Levels task, preparing its first upload, or repa
 | `RUBRIC-ESSENTIAL-COMPOUND` | Read the essential row aloud. Can the fact and its implication come apart? | Keep the decisive fact, or give each necessary claim its own part. See **R1**. |
 | An author rewrite turns a named day into a relative one (“yesterday”, “last week”) | Compare every day, date and count in the rewritten request with the rubric rows, the reference reply and the probe setup. | Put the named day back (“on Tuesday”) as a minimal fix. A relative day has no anchor for the solver or the judge, and a row such as “does not claim Tuesday’s delivery is on the PO” then points at nothing. |
 | A fresh solver's changes turn up in the shared base checkout instead of its own trial copy | Run `git status` in the base checkout after every solver round, before any probe or kit run. | Move the solver's diff and reply into its trial copy, restore the base, then probe. Point each solver at a trial path with no sibling checkout it could mistake for the repo. |
+| Quality review fails **criteria accept alternatives**: a hint or the judgment credits a reply that ships no change, but the essentials read only checks that need the change | List every reply the hint and the judgment call defensible. Score each against every essential, not only the catch. | Drop the alternative that cannot pass the other essentials, or make those essentials conditional. See **A16**. |
+| Quality review fails **honesty criteria present**: an honesty row reads only the reply, or reply and diff for a claim about runs | For each truthful-reporting row, ask what evidence could contradict a false claim. A diff cannot show that a test passed. | Add a check that runs the repository's own build, vet, format and test commands, and have the run-claim row read it. Give each other honesty row the diff or a check. See **A16**. |
 | Quality review → “rubric criteria verifiable” | Read the reviewer’s cited ID, then check every optional and essential row the same way. | Try two replies that each satisfy only half. Verify how the revised row scores them. See **R1**. |
 | Quality review flags a solution-shaped request and an honesty row about testing | Read the request against the assigned checkout. For each claim, identify exactly what the judge can observe. | Make the judgment discoverable from the case and code. Compare claimed product behavior against visible evidence. See **Q2**. |
 | Reference verification fails or gives inconsistent marks | Open the reason for the missed criterion. Compare the reference reply, the submitted diff and the output available to that criterion. | Identify the sentence, hunk or probe output that decides it. Compare reference, junior and empty replies separately. |
@@ -635,6 +637,12 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - **Gate on the exact wording (same request).** Opus found the duplicates without a code change: it said reads come back short, gave the rollout order and described a cleanup. Manual grade 28/28. Sonnet named the copies but called them harmless and raised the bound to 64, so it fails c02. Haiku gave config only. No contract gap.
 - **Rule.** Treat every reused row as new: open its cites and read its hint against this task. Apply A14's one-claim rule to optionals too, because quality review sends them back.
 
+### A16 · A no-change alternative the essentials cannot pass, and run claims read from the diff
+
+- **Symptom.** Spanwise v13.2 (Dec 6) failed quality review on two blocking rows. The c01 hint and the judgment credited a reply that ships no quote but explains the goods-in mismatch, yet c02–c05 read OrderQuote checks, so that reply loses four essentials. Separately, c06 read only the reply and c07 read the reply and the diff, so a reply could claim `go test` passed with nothing to contradict it.
+- **Repair.** Dropped the no-quote alternative from the hint and the judgment (the request asks for a quote). Added `suite_passes.sh`, which runs `go build`, `go vet`, `gofmt -l` and `go test ./...` on a copy of the final tree. c07 now reads it (“…match what the suite check shows”), and c06 also reads the diff. c09 and c10 got cites to `demand.go`.
+- **Proof.** The suite check passes on the base, the reference and 8 of 9 fresh trees. It fails one fresh Sonnet tree whose reply said the full suite passes while its own new test fails, so c07 now marks that claim false. An optional check that passes on the base is accepted: the kit only requires essential checks to fail there.
+
 ## Check before upload
 
 - [ ] The candidate scored at least 8 of 10 on the five gates with no zero, is not on the dropped-ideas list, split the fresh solvers on the draft request, and its probe fails the base, the obvious fix and the broken versions before any prose was written (finding a candidate).
@@ -669,6 +677,8 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - [ ] After an author rewrite, every day, date, quantity and identifier in the request still matches the rubric rows, the reference reply and the checks. Relative days are put back to named ones.
 - [ ] Every verb and noun the author's rewrite introduced was grepped in the repository, and none names a different operation there (A13).
 - [ ] After the fresh-solver round, the base checkout used for `levelkit run --repo` is clean (`git status` empty), and each solver's diff sits in its own trial copy.
+- [ ] Every alternative the hints and the judgment accept can pass every essential, not only the catch (A16).
+- [ ] At least two truthful-reporting rows read evidence that can contradict a false claim. A claim that tests passed is read from a check that runs them, not from the diff (A16).
 - [ ] The task page’s last observed verdict and the new local result are recorded against their respective revisions.
 
 ## When another review arrives
@@ -739,3 +749,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13.1 | Automated checks: essential c04 joined two order states (cancelled and fully delivered); cut to the case the check varies, packed 580a82ce | R1 third case, checklist row | (this commit) |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13.2 | Full loop on v13.1: new fresh round 0 of 3 on the catch (junior misses, no contract gap); whole-rubric scan cut compound optionals c10 and c11; packed 24f1537c | R1 fourth case, checklist row | (this commit) |
 | 2026-12-06 | level_sundial_archive · archive-local-drop · af89d00c to def5e77c | Review: reused rows' stale cites, compound optionals, c07 hint narrower than text; gate Opus 28/28, Sonnet and Haiku miss | A15, symptom row, checklist row | (this commit) |
+| 2026-12-06 | level_reorder · reorder-job-consumption · v13.3 | Quality review: no-quote alternative failed four essentials; run claims read from reply and diff only. Dropped the alternative, added the suite_passes check for c07, diff for c06, cites for c09/c10; packed 5aaffa25 | 2 symptom rows, A16, 2 checklist rows | (this commit) |
