@@ -695,4 +695,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-06 | level_sundial_archive · archive-local-drop · bdd5da44 | Nudged ask; raise-the-bound alternative measured as unsound (8x samples against fixed cap), removed from c02 hint | A12 follow-up, checklist row | 08ac648 |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 round 3 | Rollout-order premise (late-keyed count) found 4 of 4; cap reached, task retired | D1 second-source follow-up, dropped-ideas row | 8637a88 |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 rounds 4–8 | State the incident, not the mechanism: a part-delivery fact split the tiers (Opus 1 of 4) where goods-in wording gave 7 of 8 | D1 second-source follow-up | def9fdc |
-| 2026-12-06 | level_reorder · reorder-job-consumption · v13 build | Kit refused a patch that added a test under the repo's own tests/ | symptom row, checklist row | pending |
+| 2026-12-06 | level_reorder · reorder-job-consumption · v13 build | Kit refused a patch that added a test under the repo's own tests/ | symptom row, checklist row | 3365d26 |
