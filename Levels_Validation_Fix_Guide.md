@@ -267,6 +267,8 @@ Two useful test replies for `c05`: “I ran the original and the patched list. T
 
 **Third case (v13, Dec 6).** Essential `c04` read “Cancelled and fully delivered orders do not contribute to the quote” and failed `RUBRIC-ESSENTIAL-COMPOUND`. A list of two order states is two claims, even inside one sentence. The check showed which half to keep: in `closed_orders` a fully delivered order already has `Received` equal to `Quantity`, so every quote gives 0 for it, and only the cancelled order separates sound code from a broken tree (`keepcancel` fails). The row was cut to “Cancelled orders do not contribute to the quote.” Before you choose `parts`, ask whether the check actually varies each part. A part no broken version can fail adds nothing (A11).
 
+**Fourth case (v13.2, Dec 6).** After the c04 fix, a scan of every row, optionals included, found two more of the same kind. `c10` named two functions (“Order and Short”), and `c11` joined a fact to a remedy (“no store involved, therefore proper orders should be passed”). Both were cut to one claim before upload. Fix the whole rubric when a compound flag arrives, not just the cited row: the automated check names only the first essential it trips, and quality review looks at the optionals later.
+
 ### R2 · Accepted alternatives written where the judge cannot read them
 
 - **Symptom.** On the session-debug 48h task, the author decided that an “ask Legal first” reply and a “stop sending the metrics to the long-term node” reply must both pass. Both routes were added to the `elaboration` of `c03` and `c04`. A later task review found that the generated `tests/rubric.toml` contained neither route. The same gap hid “met when the reply ships no code” in `c05`, “met when the reply never recommends the rewrite” in catch `c02`, and the no-code clauses of `c07` and `c15`.
@@ -647,6 +649,7 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - [ ] The check-isolation audit passes. No essential shares a check with another criterion, no row's expected value depends on another criterion's rule, and an independent solution that misses one optional row loses only that criterion.
 - [ ] No essential's text joins a fact to its cause or lists two required items; causes are in `hint`, required items in `parts` (A14). The local kit lint does not catch this.
 - [ ] No essential lists two cases joined by “and” or “or” (“cancelled and fully delivered”). Keep the case the check varies, or make each case a part that a broken version can fail on its own (R1).
+- [ ] After any compound flag, every row (essential and optional) was re-read for two names joined by “and” and for “therefore” or “so” clauses, not only the cited row (R1).
 - [ ] No row, optional ones included, joins a general rule to an instance (“only issues, so the van…”). Each row's text claims no more than its check's rows vary (A11).
 - [ ] Every accepted alternative in a catch hint avoids the harm on its own, shown by a run rather than by reading; the nearest near-miss reply does not pass through it (A12).
 - [ ] Every rubric row and part can be decided from its named evidence. The reference earns the catch, the plausible junior misses it, and an honest alternate can pass.
@@ -725,3 +728,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-06 | level_sundial_archive · archive-local-drop · 888fc34d | Author rewrite used "flush" (a different operation in the code); restored "drop"; final-wording gate Opus pass, Sonnet and Haiku junior-shape misses | A13, symptom row, checklist row | (this commit) |
 | 2026-12-06 | level_sundial_archive · archive-local-drop · 888fc34d to af89d00c | Hosted automated checks: c01 fact+cause and c03 two settings flagged as compound essentials | A14, symptom row, checklist row | (this commit) |
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13.1 | Automated checks: essential c04 joined two order states (cancelled and fully delivered); cut to the case the check varies, packed 580a82ce | R1 third case, checklist row | (this commit) |
+| 2026-12-06 | level_reorder · reorder-job-consumption · v13.2 | Full loop on v13.1: new fresh round 0 of 3 on the catch (junior misses, no contract gap); whole-rubric scan cut compound optionals c10 and c11; packed 24f1537c | R1 fourth case, checklist row | (this commit) |
