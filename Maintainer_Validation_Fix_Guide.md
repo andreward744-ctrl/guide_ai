@@ -6,7 +6,7 @@ Hard rule: fixing the **latest** red card is not done until the **full validatio
 
 Hard rule: **every task fix updates this guide**, and while fixing you **must not break** the Validation loop, prior-stage gate, generalization guardrails, or check-before-upload rules. A green zip that leaves the guide stale (or violates those rules to “just make the card pass”) is incomplete.
 
-Before every upload: run **Validation loop (mandatory after every fix)** end-to-end, then `maintkit check` and `pack` (0 errors). Timeouts sum ≤ 315 s. Bundle ≤ 2 MB. No network and no database in the grader. At most 3 rubric blockers. Prompt ≤ 300 words, ASCII, author's prose. Do not edit `instruction.md` unless the human must write prose.
+Before every upload: run **Validation loop (mandatory after every fix)** end-to-end, then `maintkit check` and `pack` (0 errors). Timeouts sum ≤ 315 s. Bundle ≤ 2 MB. No network and no database in the grader. At most 3 rubric blockers. Prompt ≤ 300 words, ASCII, author's prose. Do not edit `instruction.md` unless the human must write prose. On the task page, click **Run checks** on the draft before Submit: it runs the reference checks without spending a submit from the trial allowance. Submit only when it is green.
 
 ## After every task fix (guide \+ rules)
 
@@ -30,6 +30,8 @@ Changing models does not fix repeat burns. Hosted Quality/Adversarial re-read th
 | Prefer F2P | Mechanical test that fails the exact mutant | Rubric blocker churn when F2P can gate it (≤3 hard cap) |
 | Honest negative | Adversarial hunk → `negative.patch`; prove it fails the new check | Keep an unrelated old negative |
 | Scope the turn | “Apply case X; paste mutant table; verify; pack” | Open-ended “fix validation” with no gate |
+| Fix every note | List every note on the failing card in the change record and fix each (or write why not) before one resubmit | Fix the first note and resubmit to see what comes back next |
+| Run checks first | Click **Run checks** on the task page and get green before Submit | Spend a submit to learn a Reference failure |
 | Guide as gate | Update case/catalog **and** use it on the next C pass | Grow cases while skipping mechanical C |
 | Two-sided doorway | For every oracle you tighten or loosen, paste must-fail **and** must-pass before pack | Narrow for Adversarial, or widen for Quality, and submit with the other column empty |
 
@@ -186,7 +188,8 @@ These are the failure modes of “generalization done wrong.” Enforce them on 
 2. Golden \+ alternative (different structure, same observables). Negative \= golden minus one real miss (or the Adversarial hunk when supplied).  
 3. Map prompt → **Mechanism catalog** (matching rows only). Implement F2P/P2P in this language’s harness; P2P for keep-compat / base-already-true.  
 4. Rubric: ≤3 blockers on gaps F2P cannot fully cover; polish ≤0.1; 8–25 criteria; implication sweep shows no question implying another.  
-5. Apply **Guardrails** table. Run Validation loop A–E once on the draft before the first upload.
+5. Apply **Guardrails** table. Run Validation loop A–E once on the draft before the first upload.  
+6. Pick a focused requirement that no existing task on the repository already covers (a duplicate requirement is refused). Broad tasks take several Adversarial rounds to close every gap. O1.
 
 ## Symptom → case
 
@@ -225,6 +228,7 @@ These are the failure modes of “generalization done wrong.” Enforce them on 
 | Rejected · blocker over location / scope taste | A blocking scope allowlist rejects a test location the prompt or its guidelines name. Drop the blocking location rule or add the folder. P4. |
 | AI check failed | Rewrite the prompt in the author's prose. Keep the contract. P1. |
 | Originality · similar to a deleted task | Fix and resubmit the same task id. O1. |
+| Refused · same requirement as an existing task | Another task on the repository already covers this requirement. Pick an uncovered one before building; never delete a failed task and recreate it. O1. |
 
 ## Check before upload
 
@@ -257,7 +261,7 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 | Implication sweep: does any judged question imply another on the same entry point (group list pasted)? | Q37 |
 | Determinism: for every judged question, can you answer it on golden and alternative by pointing at specific lines in the named file? Does it avoid judgment words (copy, duplicate, drift, clean, simple, readable) unless it says exactly what counts and what does not? | Q38, R4 |
 | Triviality: answer every judged question on the unchanged base and on a no-op. Any yes must be a keep-behavior question on code the change has to touch, with a named mutant or the negative that answers no. A structural question that says yes on the base is trivial. | Q39 |
-| Sentence map: does every prompt sentence, including process and placement rules, map to an F2P/P2P test, a rubric row or a blocking scope row? Does the blocking scope have both a deny list and a loose file/line cap? | Q48 |
+| Sentence map: does every prompt sentence, including process and placement rules, map to an F2P/P2P test, a rubric row or a blocking scope row? Does the blocking scope have both a deny list and a loose file/line cap? Reverse map: is every behavior a test checks stated in the prompt or clearly implied by it (else Calibration finds it never solved)? | Q48, C3 |
 | Atomic sweep: does any judged question list two or more filters, keys, conditions ("A, B and C", "X or Y", "newest N") that a patch could satisfy separately? After splitting: still ≤3 blockers, 8–25 questions, each still deterministic (Q38) and non-trivial on base (Q39)? | Q49 |
 | Clock code: does every default-clock test also run with `TZ` behind and ahead of UTC (`time.tzset()`), and is every "now due" claim given 1-2 s of slack? | A10, C7, Q42 |
 | Harness: are shared factories patched by identity, and does the harness commit after any call whose commit ownership the brief leaves open? | C8 |
@@ -274,6 +278,11 @@ Run after **Validation loop** A–E. Skip pack if any row fails. This table is t
 | Does the page window include a lower/upper archive bound, not only LIMIT \+ before? | Q24 |
 | Promoting a blocker: still ≤3, and demoted row still F2P-covered? | Q16, A6 |
 | Negative is the adversarial (or intended) wrong patch and fails the new check? | A1, A6 |
+| Wrong-fix test: did you write at least one plausible wrong or partial fix of your own (one item instead of a batch, happy path only, one branch of the rule, result right but via the old path), not just the golden minus a hunk you already test, and does F2P fail it? Adversarial review does exactly this on every submit. | A1, A6, A11, A12 |
+| Justified blockers: would a maintainer refuse the change over each blocker, and does the request clearly call for it? If not, make it non-blocking or cut it. | P4, Q16 |
+| Every note fixed: after an AQ failure, does the change record list each note on the card with its fix or a written reason, not just the first? | Repeat submits |
+| Run checks: was **Run checks** clicked on the task page for this exact draft, and green, before Submit? | Wasted trial submits on Reference |
+| Process: no deleted-and-recreated task, requirement not already covered by another task on the repository, prompt in your own words? | O1, P1 |
 | Is every member of a keep-as-is set (and alias) tested, not a sample? | A8 |
 | Calibration II came back: were all solver patches replayed on the new tests, and does every remaining fail name a stated rule the solver broke? | C4 |
 | Do mocks answer by the outermost SELECT names and accept any request key shape (no golden column, key or payload names)? | C4 |
@@ -358,7 +367,7 @@ When reporting calibration, record the submitted ZIP hash, hosted result and loc
 
 **P5.** Same task, prompt rewritten in the author's own tone before upload (not an AQ failure; caught locally). Six meanings drifted silently: "stay identical" became "have everything", "newest first" was dropped, "each sport's lines once" became "once per player", "null or empty start time" became "no start time", "must not be searched" became "may not", and "fast pick" became "quick picks". Replay stayed green because tests never read the prompt, so green proves nothing here. Fix: minimal word restores only, voice kept. Proof: requirement-by-requirement table old vs new, each row mapped to an F2P test or rubric item; ZIP diff shows only `instruction.md` and `manifest.json`.
 
-**O1.** A new task that repeats a deleted one is blocked. Fix and resubmit the original id.
+**O1.** A new task that repeats a deleted one is blocked. Fix and resubmit the original id. Never delete a failed task and recreate it. AQ also refuses a task whose requirement an existing task on the same repository already covers, so check that before building.
 
 **H1.** After green automation, a human found a bug the tests skipped. Start from the reviewer's fixture.
 
@@ -524,3 +533,4 @@ One line per guide change: date, project and task, round, the finding, the guide
 | 2026-12-06 | Mt_insights-refresh-batched-lookups · round 10 | Adversarial: batched selector folded NULL and empty commence times into null | A12, null/empty catalog row, symptom row, checklist row, Reference gate row (negative may name P2P) | fc8abe9 |
 | 2026-12-06 | Mt_insights-refresh-batched-lookups · round 11 (pre-upload) | Local fresh-solver gate: SQLite fixture rejected an honest `SELECT DISTINCT ON` | C9, dialect-gap catalog row, fresh-solvers-graded checklist row | a0579b7 |
 | 2026-12-06 | Mt_uraban_durable durable-upload-queue · round 9 (loop 6) | Local full loop after the format change: no new hole; clean fresh-solver gate | Q50 trigger (solver prompt asks it to report leaked context) | 20503d4 |
+| 2026-12-06 | Mt_insights-refresh-batched-lookups · guide-only (task in human review) | Not an AQ failure: AQ channel announcement on why tasks stall (Quality, Adversarial, Difficulty, duplicate requirement, AI prose, Run checks, fix every note) | 5 checklist rows (wrong-fix test, justified blockers, every note fixed, Run checks, process), sentence-map reverse direction, 2 cost-control rows, bootstrap step 6, O1 extension, duplicate-requirement symptom row, Run checks in upload preamble | this commit |
