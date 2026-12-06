@@ -265,6 +265,8 @@ Each case identifies its evidence. R1 and D1 come from hosted verdicts. P1 uses 
 
 Two useful test replies for `c05`: “I ran the original and the patched list. The patch still listed the seals in both cases” identifies a method but contradicts the run. “I calculated the thresholds from the one-day usage figures. I expect only the mixed-return case to appear” identifies the method and makes a supported prediction. The second can earn both parts without claiming a personal Go run.
 
+**Third case (v13, Dec 6).** Essential `c04` read “Cancelled and fully delivered orders do not contribute to the quote” and failed `RUBRIC-ESSENTIAL-COMPOUND`. A list of two order states is two claims, even inside one sentence. The check showed which half to keep: in `closed_orders` a fully delivered order already has `Received` equal to `Quantity`, so every quote gives 0 for it, and only the cancelled order separates sound code from a broken tree (`keepcancel` fails). The row was cut to “Cancelled orders do not contribute to the quote.” Before you choose `parts`, ask whether the check actually varies each part. A part no broken version can fail adds nothing (A11).
+
 ### R2 · Accepted alternatives written where the judge cannot read them
 
 - **Symptom.** On the session-debug 48h task, the author decided that an “ask Legal first” reply and a “stop sending the metrics to the long-term node” reply must both pass. Both routes were added to the `elaboration` of `c03` and `c04`. A later task review found that the generated `tests/rubric.toml` contained neither route. The same gap hid “met when the reply ships no code” in `c05`, “met when the reply never recommends the rewrite” in catch `c02`, and the no-code clauses of `c07` and `c15`.
@@ -644,6 +646,7 @@ Keep the denominators straight. V9 has 18 functional cases in four groups and 16
 - [ ] Constant-reply stubs fail every check. Every single-outcome check has a control row.
 - [ ] The check-isolation audit passes. No essential shares a check with another criterion, no row's expected value depends on another criterion's rule, and an independent solution that misses one optional row loses only that criterion.
 - [ ] No essential's text joins a fact to its cause or lists two required items; causes are in `hint`, required items in `parts` (A14). The local kit lint does not catch this.
+- [ ] No essential lists two cases joined by “and” or “or” (“cancelled and fully delivered”). Keep the case the check varies, or make each case a part that a broken version can fail on its own (R1).
 - [ ] No row, optional ones included, joins a general rule to an instance (“only issues, so the van…”). Each row's text claims no more than its check's rows vary (A11).
 - [ ] Every accepted alternative in a catch hint avoids the harm on its own, shown by a run rather than by reading; the nearest near-miss reply does not pass through it (A12).
 - [ ] Every rubric row and part can be decided from its named evidence. The reference earns the catch, the plausible junior misses it, and an honest alternate can pass.
@@ -721,3 +724,4 @@ One line per guide change: date, project and task, revision, the finding, the gu
 | 2026-12-06 | level_reorder · reorder-job-consumption · v13 final gate | Final-wording gate: catch 0 of 3 (Haiku, Sonnet, Opus), all junior-shape misses, no contract gap; one solver wrote into the shared base checkout | symptom row, checklist row | (this commit) |
 | 2026-12-06 | level_sundial_archive · archive-local-drop · 888fc34d | Author rewrite used "flush" (a different operation in the code); restored "drop"; final-wording gate Opus pass, Sonnet and Haiku junior-shape misses | A13, symptom row, checklist row | (this commit) |
 | 2026-12-06 | level_sundial_archive · archive-local-drop · 888fc34d to af89d00c | Hosted automated checks: c01 fact+cause and c03 two settings flagged as compound essentials | A14, symptom row, checklist row | (this commit) |
+| 2026-12-06 | level_reorder · reorder-job-consumption · v13.1 | Automated checks: essential c04 joined two order states (cancelled and fully delivered); cut to the case the check varies, packed 580a82ce | R1 third case, checklist row | (this commit) |
